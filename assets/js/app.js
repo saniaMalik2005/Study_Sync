@@ -127,4 +127,27 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+    
+    // ---------- Subjects: add/edit form ----------
+    const subjectForm = document.getElementById('subjectForm');
+    if (subjectForm) {
+        subjectForm.addEventListener('submit', function (event) {
+            const name = document.getElementById('subject_name');
+            clearInvalid([name]);
+
+            if (name.value.trim() === '') {
+                name.classList.add('is-invalid');
+                event.preventDefault();
+            }
+        });
+    }
+
+    // ---------- Subjects: delete confirmation ----------
+    document.querySelectorAll('.delete-form').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!confirm('Are you sure you want to delete this subject?')) {
+                event.preventDefault();
+            }
+        });
+    });
 });
