@@ -125,4 +125,13 @@ class Assignment
         $stmt->execute([$id, $userId]);
         return $stmt->rowCount() > 0;
     }
+    
+    // Sudhu status bodlano (AJAX er jonno)
+    public function updateStatus(int $id, int $userId, string $status): bool
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE assignments SET status = ? WHERE id = ? AND user_id = ?"
+        );
+        return $stmt->execute([$status, $id, $userId]);
+    }
 }
