@@ -119,13 +119,6 @@ class Assignment
         ]);
     }
 
-    public function delete(int $id, int $userId): bool
-    {
-        $stmt = $this->db->prepare("DELETE FROM assignments WHERE id = ? AND user_id = ?");
-        $stmt->execute([$id, $userId]);
-        return $stmt->rowCount() > 0;
-    }
-    
     // Sudhu status bodlano (AJAX er jonno)
     public function updateStatus(int $id, int $userId, string $status): bool
     {
@@ -133,5 +126,12 @@ class Assignment
             "UPDATE assignments SET status = ? WHERE id = ? AND user_id = ?"
         );
         return $stmt->execute([$status, $id, $userId]);
+    }
+
+    public function delete(int $id, int $userId): bool
+    {
+        $stmt = $this->db->prepare("DELETE FROM assignments WHERE id = ? AND user_id = ?");
+        $stmt->execute([$id, $userId]);
+        return $stmt->rowCount() > 0;
     }
 }

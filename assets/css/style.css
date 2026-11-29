@@ -10,3 +10,22 @@ body {
 .navbar-brand {
     letter-spacing: 0.5px;
 }
+
+/* ---------- AJAX: loading, row animation, messages ---------- */
+tr.row-removing {
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+tr.row-busy {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+#toastArea {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 1080;
+    width: min(360px, calc(100% - 32px));
+}

@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $action = $_POST['action'] ?? '';
 
-    // ----- Delete -----
+    // ----- Delete (JS bondho thakle ei normal form-ta kaj korbe) -----
     if ($action === 'delete') {
         try {
             if ($assignmentModel->delete((int)($_POST['id'] ?? 0), $userId)) {
@@ -161,6 +161,8 @@ $filters = [
 $perPage = 10;
 $page    = max(1, (int)($_GET['page'] ?? 1));
 $total   = 0;
+$offset  = 0;
+$totalPages = 1;
 $assignments = [];
 
 try {
@@ -171,7 +173,6 @@ try {
     $assignments = $assignmentModel->getFiltered($userId, $filters, $perPage, $offset);
 } catch (PDOException $ex) {
     error_log($ex->getMessage());
-    $totalPages = 1;
     $errors[] = 'Could not load assignments. Please try again.';
 }
 
@@ -182,7 +183,6 @@ $pageUrl = function (int $p) use ($queryBase): string {
 };
 
 $priorityBadge = ['high' => 'danger', 'medium' => 'warning text-dark', 'low' => 'secondary'];
-$statusBadge   = ['pending' => 'secondary', 'in_progress' => 'info text-dark', 'completed' => 'success'];
 $today = date('Y-m-d');
 
 $pageTitle = 'Assignments';
@@ -342,7 +342,7 @@ require_once __DIR__ . '/includes/header.php';
                     <p class="text-muted mb-0">No assignments found.</p>
                 <?php else: ?>
                     <div class="table-responsive">
-                        <table class="table align-middle">
+                        <table class="table align-middle" id="assignmentsTable" data-today="<?= e($today) ?>">
                             <thead>
                                 <tr>
                                     <th>Title</th>
@@ -356,17 +356,28 @@ require_once __DIR__ . '/includes/header.php';
                             <tbody>
                                 <?php foreach ($assignments as $a): ?>
                                     <?php $overdue = $a['status'] !== 'completed' && $a['due_date'] < $today; ?>
-                                    <tr>
+                                    <tr data-id="<?= (int)$a['id'] ?>" data-due="<?= e($a['due_date']) ?>">
                                         <td class="fw-semibold"><?= e($a['title']) ?></td>
                                         <td><?= e($a['subject_name']) ?></td>
                                         <td><span class="badge bg-<?= $priorityBadge[$a['priority']] ?>"><?= e(ucfirst($a['priority'])) ?></span></td>
                                         <td class="text-nowrap">
                                             <?= e(date('d M Y', strtotime($a['due_date']))) ?>
-                                            <?php if ($overdue): ?>
-                                                <span class="badge bg-danger">Overdue</span>
-                                            <?php endif; ?>
+                                            <span class="badge bg-danger overdue-badge <?= $overdue ? '' : 'd-none' ?>">Overdue</span>
                                         </td>
-                                        <td><span class="badge bg-<?= $statusBadge[$a['status']] ?>"><?= e(ucwords(str_replace('_', ' ', $a['status']))) ?></span></td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <select class="form-select form-select-sm js-status-select" style="min-width: 130px;"
+                                                        data-id="<?= (int)$a['id'] ?>" data-original="<?= e($a['status']) ?>"
+                                                        aria-label="Change status">
+                                                    <?php foreach ($statuses as $st): ?>
+                                                        <option value="<?= e($st) ?>" <?= $a['status'] === $st ? 'selected' : '' ?>>
+                                                            <?= e(ucwords(str_replace('_', ' ', $st))) ?>
+                                                        </option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                                <span class="spinner-border spinner-border-sm text-primary d-none js-row-spinner" role="status"></span>
+                                            </div>
+                                        </td>
                                         <td class="text-end text-nowrap">
                                             <a href="<?= BASE_URL ?>/assignments.php?edit=<?= (int)$a['id'] ?>"
                                                class="btn btn-sm btn-outline-primary">Edit</a>
