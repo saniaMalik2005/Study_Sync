@@ -150,4 +150,44 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     });
+    
+    // ---------- Assignments: add/edit form ----------
+    const assignmentForm = document.getElementById('assignmentForm');
+    if (assignmentForm) {
+        assignmentForm.addEventListener('submit', function (event) {
+            let valid = true;
+
+            const title = document.getElementById('title');
+            const subject = document.getElementById('subject_id');
+            const dueDate = document.getElementById('due_date');
+
+            clearInvalid([title, subject, dueDate]);
+
+            if (title.value.trim() === '') {
+                title.classList.add('is-invalid');
+                valid = false;
+            }
+            if (subject.value === '') {
+                subject.classList.add('is-invalid');
+                valid = false;
+            }
+            if (dueDate.value === '') {
+                dueDate.classList.add('is-invalid');
+                valid = false;
+            }
+
+            if (!valid) {
+                event.preventDefault();
+            }
+        });
+    }
+
+    // ---------- Assignments: delete confirmation ----------
+    document.querySelectorAll('.delete-assignment-form').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!confirm('Are you sure you want to delete this assignment?')) {
+                event.preventDefault();
+            }
+        });
+    });
 });
