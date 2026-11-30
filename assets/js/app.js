@@ -182,6 +182,64 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // ---------- Study sessions: add/edit form ----------
+    const sessionForm = document.getElementById('sessionForm');
+    if (sessionForm) {
+        sessionForm.addEventListener('submit', function (event) {
+            let valid = true;
+
+            const title   = document.getElementById('session_title');
+            const subject = document.getElementById('session_subject');
+            const date    = document.getElementById('session_date');
+            const start   = document.getElementById('session_start');
+            const end     = document.getElementById('session_end');
+            const endMsg  = document.getElementById('endTimeFeedback');
+
+            clearInvalid([title, subject, date, start, end]);
+
+            if (title.value.trim() === '') {
+                title.classList.add('is-invalid');
+                valid = false;
+            }
+            if (subject.value === '') {
+                subject.classList.add('is-invalid');
+                valid = false;
+            }
+            if (date.value === '') {
+                date.classList.add('is-invalid');
+                valid = false;
+            }
+            if (start.value === '') {
+                start.classList.add('is-invalid');
+                valid = false;
+            }
+
+            if (end.value === '') {
+                endMsg.textContent = 'Choose an end time.';
+                end.classList.add('is-invalid');
+                valid = false;
+            } else if (start.value !== '' && end.value <= start.value) {
+                // "HH:MM" string gulo sothik kromei tulona kora jay
+                endMsg.textContent = 'End time must be after start time.';
+                end.classList.add('is-invalid');
+                valid = false;
+            }
+
+            if (!valid) {
+                event.preventDefault();
+            }
+        });
+    }
+
+    // ---------- Study sessions: delete confirmation ----------
+    document.querySelectorAll('.delete-session-form').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!confirm('Are you sure you want to delete this study session?')) {
+                event.preventDefault();
+            }
+        });
+    });
+
     // =====================================================
     //  AJAX (Fetch): assignment status change and delete
     // =====================================================
