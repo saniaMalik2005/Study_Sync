@@ -29,3 +29,15 @@ tr.row-busy {
     z-index: 1080;
     width: min(360px, calc(100% - 32px));
 }
+
+/* ---------- Dashboard ---------- */
+.stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.chart-box {
+    position: relative;
+    height: 280px;
+}
