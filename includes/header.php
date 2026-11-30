@@ -1,4 +1,17 @@
-<?php require_once __DIR__ . '/functions.php'; ?>
+<?php
+require_once __DIR__ . '/functions.php';
+
+// Ekhon kon page e achi, menu te sheta highlight korar jonno
+$currentPage = basename($_SERVER['SCRIPT_NAME']);
+$navClass = function (string $file) use ($currentPage): string {
+    return $currentPage === $file ? 'active' : '';
+};
+
+$initial = '';
+if (is_logged_in()) {
+    $initial = mb_strtoupper(mb_substr($_SESSION['user_name'] ?? '?', 0, 1));
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,44 +20,96 @@
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
     <meta name="base-url" content="<?= e(BASE_URL) ?>">
     <title><?= e($pageTitle ?? 'StudySync') ?> | StudySync</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="<?= BASE_URL ?>/assets/css/style.css" rel="stylesheet">
 </head>
 <body class="d-flex flex-column min-vh-100">
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+<nav class="navbar navbar-expand-lg navbar-dark app-navbar sticky-top">
     <div class="container">
-        <a class="navbar-brand fw-bold" href="<?= BASE_URL ?>/index.php">StudySync</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+        <a class="navbar-brand" href="<?= BASE_URL ?>/index.php">
+            <i class="bi bi-journal-check me-2"></i>StudySync
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse"
+                data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
+
         <div class="collapse navbar-collapse" id="mainNav">
-            <ul class="navbar-nav me-auto">
-                <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/index.php">Home</a></li>
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+                <li class="nav-item">
+                    <a class="nav-link <?= $navClass('index.php') ?>" href="<?= BASE_URL ?>/index.php">
+                        <i class="bi bi-house-door me-1"></i>Home
+                    </a>
+                </li>
                 <?php if (is_logged_in()): ?>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/dashboard.php">Dashboard</a></li>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/assignments.php">Assignments</a></li>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/subjects.php">Subjects</a></li>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/study-planner.php">Study Planner</a></li>
+                    <li class="nav-item">
+                        <a class="nav-link <?= $navClass('dashboard.php') ?>" href="<?= BASE_URL ?>/dashboard.php">
+                            <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <?= $navClass('assignments.php') ?>" href="<?= BASE_URL ?>/assignments.php">
+                            <i class="bi bi-list-check me-1"></i>Assignments
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <?= $navClass('subjects.php') ?>" href="<?= BASE_URL ?>/subjects.php">
+                            <i class="bi bi-collection me-1"></i>Subjects
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <?= $navClass('study-planner.php') ?>" href="<?= BASE_URL ?>/study-planner.php">
+                            <i class="bi bi-calendar-event me-1"></i>Study Planner
+                        </a>
+                    </li>
                 <?php endif; ?>
             </ul>
-            <ul class="navbar-nav">
+
+            <ul class="navbar-nav align-items-lg-center">
                 <?php if (is_logged_in()): ?>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/profile.php">Profile</a></li>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/logout.php">Logout</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 <?= $navClass('profile.php') ?>"
+                           href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="avatar"><?= e($initial) ?></span>
+                            <span><?= e($_SESSION['user_name']) ?></span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="<?= BASE_URL ?>/profile.php">
+                                    <i class="bi bi-person me-2"></i>Profile
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item text-danger" href="<?= BASE_URL ?>/logout.php">
+                                    <i class="bi bi-box-arrow-right me-2"></i>Logout
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
                 <?php else: ?>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/login.php">Login</a></li>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/signup.php">Sign Up</a></li>
+                    <li class="nav-item">
+                        <a class="nav-link <?= $navClass('login.php') ?>" href="<?= BASE_URL ?>/login.php">Login</a>
+                    </li>
+                    <li class="nav-item ms-lg-2">
+                        <a class="btn btn-light btn-sm px-3 fw-semibold" href="<?= BASE_URL ?>/signup.php">Sign Up</a>
+                    </li>
                 <?php endif; ?>
             </ul>
         </div>
     </div>
 </nav>
 
-<main class="container py-4 flex-grow-1">
+<main class="container py-4 py-md-5 flex-grow-1">
 <?php if ($flash = get_flash()): ?>
-    <div class="alert alert-<?= e($flash['type']) ?> alert-dismissible fade show" role="alert">
+    <div class="alert alert-<?= e($flash['type']) ?> alert-dismissible fade show shadow-sm" role="alert">
         <?= e($flash['message']) ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 <?php endif; ?>
