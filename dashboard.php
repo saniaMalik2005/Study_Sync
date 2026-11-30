@@ -65,6 +65,14 @@ $studyText  = $studyHours . 'h ' . $studyRest . 'm';
 
 $priorityBadge = ['high' => 'danger', 'medium' => 'warning text-dark', 'low' => 'secondary'];
 
+// Stat card er tothyo: [label, songkha, icon, rong]
+$statCards = [
+    ['Pending',     $counts['pending'],     'bi-hourglass-split',      'pending'],
+    ['In Progress', $counts['in_progress'], 'bi-arrow-repeat',         'info'],
+    ['Completed',   $counts['completed'],   'bi-check2-circle',        'success'],
+    ['Overdue',     $overdue,               'bi-exclamation-triangle', 'danger'],
+];
+
 // Chart.js shudhu ei page e load hobe
 $extraScripts = '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.js"></script>'
               . '<script src="' . BASE_URL . '/assets/js/charts.js"></script>';
@@ -79,8 +87,12 @@ require_once __DIR__ . '/includes/header.php';
         <p class="text-muted mb-0"><?= e(date('l, d F Y')) ?></p>
     </div>
     <div class="d-flex gap-2">
-        <a href="<?= BASE_URL ?>/assignments.php" class="btn btn-primary">Assignments</a>
-        <a href="<?= BASE_URL ?>/study-planner.php" class="btn btn-outline-primary">Study Planner</a>
+        <a href="<?= BASE_URL ?>/assignments.php" class="btn btn-primary">
+            <i class="bi bi-list-check me-1"></i>Assignments
+        </a>
+        <a href="<?= BASE_URL ?>/study-planner.php" class="btn btn-outline-primary">
+            <i class="bi bi-calendar-event me-1"></i>Study Planner
+        </a>
     </div>
 </div>
 
@@ -90,44 +102,25 @@ require_once __DIR__ . '/includes/header.php';
 
 <!-- Stat cards -->
 <div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">Pending</div>
-                <div class="stat-number text-secondary"><?= (int)$counts['pending'] ?></div>
+    <?php foreach ($statCards as [$label, $value, $icon, $tone]): ?>
+        <div class="col-6 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="stat-icon <?= e($tone) ?>"><i class="bi <?= e($icon) ?>"></i></div>
+                    <div>
+                        <div class="text-muted small"><?= e($label) ?></div>
+                        <div class="stat-number"><?= (int)$value ?></div>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">In Progress</div>
-                <div class="stat-number text-info"><?= (int)$counts['in_progress'] ?></div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">Completed</div>
-                <div class="stat-number text-success"><?= (int)$counts['completed'] ?></div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">Overdue</div>
-                <div class="stat-number text-danger"><?= (int)$overdue ?></div>
-            </div>
-        </div>
-    </div>
+    <?php endforeach; ?>
 </div>
 
 <!-- Progress -->
-<div class="card shadow-sm mb-4">
+<div class="card mb-4">
     <div class="card-body">
-        <div class="d-flex justify-content-between mb-2">
+        <div class="d-flex flex-wrap justify-content-between mb-2 gap-1">
             <span class="fw-semibold">Overall progress</span>
             <span class="text-muted small">
                 <?= (int)$counts['completed'] ?> of <?= (int)$total ?> completed
@@ -142,8 +135,9 @@ require_once __DIR__ . '/includes/header.php';
 </div>
 
 <?php if ($total === 0 && !$loadError): ?>
-    <div class="card shadow-sm mb-4">
+    <div class="card mb-4">
         <div class="card-body text-center py-5">
+            <div class="feature-icon mx-auto mb-3"><i class="bi bi-graph-up-arrow"></i></div>
             <h5>No assignments yet</h5>
             <p class="text-muted">Add a subject, then add your first assignment to see charts here.</p>
             <a href="<?= BASE_URL ?>/subjects.php" class="btn btn-primary">Add a subject</a>
@@ -153,7 +147,7 @@ require_once __DIR__ . '/includes/header.php';
     <!-- Charts -->
     <div class="row g-4 mb-4">
         <div class="col-lg-5">
-            <div class="card shadow-sm h-100">
+            <div class="card h-100">
                 <div class="card-body">
                     <h5 class="card-title">Assignments by status</h5>
                     <div class="chart-box">
@@ -165,7 +159,7 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </div>
         <div class="col-lg-7">
-            <div class="card shadow-sm h-100">
+            <div class="card h-100">
                 <div class="card-body">
                     <h5 class="card-title">Progress by subject</h5>
                     <div class="chart-box">
@@ -183,7 +177,7 @@ require_once __DIR__ . '/includes/header.php';
 
     <!-- Due soon -->
     <div class="col-lg-7">
-        <div class="card shadow-sm h-100">
+        <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title">Due in the next 7 days</h5>
 
@@ -202,7 +196,7 @@ require_once __DIR__ . '/includes/header.php';
                                 </div>
                                 <div class="text-end text-nowrap">
                                     <span class="badge bg-<?= $priorityBadge[$item['priority']] ?>"><?= e(ucfirst($item['priority'])) ?></span>
-                                    <div class="small">
+                                    <div class="small mt-1">
                                         <?= e(date('d M', strtotime($item['due_date']))) ?>
                                         <?php if ($item['due_date'] < $today): ?>
                                             <span class="badge bg-danger">Overdue</span>
@@ -221,7 +215,7 @@ require_once __DIR__ . '/includes/header.php';
 
     <!-- Upcoming sessions -->
     <div class="col-lg-5">
-        <div class="card shadow-sm h-100">
+        <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title">Upcoming study sessions</h5>
 
