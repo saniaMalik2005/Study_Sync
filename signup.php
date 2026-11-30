@@ -62,11 +62,26 @@ $pageTitle = 'Sign Up';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h3 class="card-title text-center mb-4">Create Account</h3>
+<div class="card auth-card overflow-hidden mx-auto">
+    <div class="row g-0">
+
+        <div class="col-md-5 auth-side d-none d-md-flex">
+            <div>
+                <i class="bi bi-rocket-takeoff fs-1"></i>
+                <h3 class="fw-bold mt-3">Start planning</h3>
+                <p class="opacity-75">Join StudySync and take control of your studies.</p>
+                <ul class="list-unstyled mt-4 mb-0 small">
+                    <li class="mb-2"><i class="bi bi-check-circle-fill me-2"></i>Free and simple</li>
+                    <li class="mb-2"><i class="bi bi-check-circle-fill me-2"></i>Subjects, tasks and sessions</li>
+                    <li><i class="bi bi-check-circle-fill me-2"></i>Charts that show your progress</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="p-4 p-md-5">
+                <h3 class="mb-1">Create account</h3>
+                <p class="text-muted mb-4">It only takes a minute.</p>
 
                 <?php if (!empty($errors)): ?>
                     <div class="alert alert-danger">
@@ -84,37 +99,41 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="mb-3">
                         <label for="name" class="form-label">Full Name</label>
                         <input type="text" class="form-control" id="name" name="name"
-                               value="<?= e($name) ?>" required>
-                        <div class="invalid-feedback">Name cannot be empty.</div>
+                               value="<?= e($name) ?>" placeholder="Your name" required>
+                        <div class="invalid-feedback">Name must be at least 2 characters.</div>
                     </div>
 
                     <div class="mb-3">
                         <label for="email" class="form-label">Email</label>
                         <input type="email" class="form-control" id="email" name="email"
-                               value="<?= e($email) ?>" required>
+                               value="<?= e($email) ?>" placeholder="you@example.com" required>
                         <div class="invalid-feedback">Please enter a valid email.</div>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="password" class="form-label">Password</label>
-                        <input type="password" class="form-control" id="password" name="password" required>
-                        <div class="invalid-feedback">Password must be at least 8 characters.</div>
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="password" name="password"
+                                   placeholder="At least 8 characters" required>
+                            <div class="invalid-feedback">At least 8 characters.</div>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label for="confirm_password" class="form-label">Confirm</label>
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password"
+                                   placeholder="Repeat password" required>
+                            <div class="invalid-feedback">Passwords do not match.</div>
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="confirm_password" class="form-label">Confirm Password</label>
-                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
-                        <div class="invalid-feedback">Passwords do not match.</div>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100">Sign Up</button>
+                    <button type="submit" class="btn btn-primary w-100 py-2 mt-2">Sign Up</button>
                 </form>
 
-                <p class="text-center mt-3 mb-0">
-                    Already have an account? <a href="<?= BASE_URL ?>/login.php">Log in</a>
+                <p class="text-center text-muted mt-4 mb-0">
+                    Already have an account? <a href="<?= BASE_URL ?>/login.php" class="fw-semibold text-decoration-none">Log in</a>
                 </p>
             </div>
         </div>
+
     </div>
 </div>
 
