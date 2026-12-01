@@ -69,6 +69,27 @@ class Assignment
         return $stmt->fetchAll();
     }
 
+    // CSV export: pagination chhara, filter milay sob assignment (sorbocho $max ta)
+    public function getAllForExport(int $userId, array $filters, int $max = 5000): array
+    {
+        [$where, $params] = $this->buildWhere($userId, $filters);
+
+        $sql = "SELECT a.title, s.subject_name, a.description, a.priority,
+                       a.due_date, a.status, a.created_at
+                FROM assignments a
+                JOIN subjects s ON s.id = a.subject_id
+                WHERE $where
+                ORDER BY a.due_date ASC, a.id ASC
+                LIMIT ?";
+
+        $stmt = $this->db->prepare($sql);
+        $next = $this->bindAll($stmt, $params);
+        $stmt->bindValue($next, $max, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll();
+    }
+
     // Filter milay mot koyta assignment (pagination er jonno)
     public function countFiltered(int $userId, array $filters): int
     {
