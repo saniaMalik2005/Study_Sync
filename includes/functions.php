@@ -69,3 +69,34 @@ function require_login(): void
         redirect('login.php');
     }
 }
+
+// ---------- Admin check ----------
+
+// Menu dekhano-r jonno (session er role dekhe, hoyto ektu purono hote pare)
+function is_admin(): bool
+{
+    return is_logged_in() && ($_SESSION['user_role'] ?? '') === 'admin';
+}
+
+// Admin page er pahara: role ta database theke notun kore dekhe
+function require_admin(): void
+{
+    require_login();
+
+    require_once __DIR__ . '/../classes/User.php';
+
+    $role = null;
+    try {
+        $role = (new User())->getRole((int)$_SESSION['user_id']);
+    } catch (PDOException $ex) {
+        error_log($ex->getMessage());
+    }
+
+    // Session er role ta database er sathe milie rakhi
+    $_SESSION['user_role'] = $role ?? 'student';
+
+    if ($role !== 'admin') {
+        set_flash('danger', 'You do not have permission to open that page.');
+        redirect('dashboard.php');
+    }
+}
