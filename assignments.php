@@ -182,6 +182,10 @@ $pageUrl = function (int $p) use ($queryBase): string {
     return BASE_URL . '/assignments.php?' . http_build_query($queryBase + ['page' => $p]);
 };
 
+// CSV export link: ekhon jei filter chalu ache sheta-i export hobe
+$exportUrl = BASE_URL . '/export-assignments.php'
+           . (empty($queryBase) ? '' : '?' . http_build_query($queryBase));
+
 $priorityBadge = ['high' => 'danger', 'medium' => 'warning text-dark', 'low' => 'secondary'];
 $today = date('Y-m-d');
 
@@ -189,7 +193,12 @@ $pageTitle = 'Assignments';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<h2 class="mb-4">My Assignments</h2>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <h2 class="mb-0">My Assignments</h2>
+    <a href="<?= e($exportUrl) ?>" class="btn btn-outline-primary">
+        <i class="bi bi-download me-1"></i>Export CSV
+    </a>
+</div>
 
 <!-- Search and filter -->
 <div class="card shadow-sm mb-4">
