@@ -68,6 +68,13 @@ if (is_logged_in()) {
                             <i class="bi bi-calendar-event me-1"></i>Study Planner
                         </a>
                     </li>
+                    <?php if (is_admin()): ?>
+                        <li class="nav-item">
+                            <a class="nav-link <?= $navClass('admin.php') ?>" href="<?= BASE_URL ?>/admin.php">
+                                <i class="bi bi-shield-lock me-1"></i>Admin
+                            </a>
+                        </li>
+                    <?php endif; ?>
                 <?php endif; ?>
             </ul>
 
