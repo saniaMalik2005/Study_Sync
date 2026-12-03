@@ -1,1 +1,7 @@
+# Folder er file list dekhano bondho
+Options -Indexes
+
+# Bhul ba bondho page hole sundor page
 ErrorDocument 404 /StudySync/404.php
+ErrorDocument 403 /StudySync/404.php
+ErrorDocument 500 /StudySync/500.php
