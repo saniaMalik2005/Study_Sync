@@ -1,6 +1,15 @@
 <?php
-// Session shuru kora (ekbar-i)
+// Error handler (shobar age load hobe)
+require_once __DIR__ . '/errors.php';
+
+// Session cookie ke shokto kora: JavaScript pore na, onno site theke pathano cookie chole na
 if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     session_start();
 }
 

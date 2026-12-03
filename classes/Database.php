@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/errors.php';
 
 class Database
 {
@@ -23,9 +24,9 @@ class Database
             try {
                 self::$connection = new PDO($dsn, DB_USER, DB_PASS, $options);
             } catch (PDOException $e) {
-                // Asol error file e jabe, user ke friendly message dekhabe
+                // Asol error file e jabe, user ke vodro page dekhabe
                 error_log($e->getMessage());
-                die("Something went wrong. Please try again later.");
+                app_fail(503, 'We could not reach the database. Please try again in a moment.');
             }
         }
 
