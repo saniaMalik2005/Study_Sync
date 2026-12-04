@@ -1,6 +1,8 @@
 ﻿<?php
 require_once __DIR__ . '/functions.php';
 
+$theme = current_theme();
+
 // Ekhon kon page e achi, menu te sheta highlight korar jonno
 $currentPage = basename($_SERVER['SCRIPT_NAME']);
 $navClass = function (string $file) use ($currentPage): string {
@@ -13,7 +15,7 @@ if (is_logged_in()) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="<?= e($theme) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -79,6 +81,14 @@ if (is_logged_in()) {
             </ul>
 
             <ul class="navbar-nav align-items-lg-center">
+                <li class="nav-item d-flex align-items-center me-lg-2 mb-2 mb-lg-0">
+                    <button type="button" id="themeToggle" class="theme-toggle"
+                            aria-label="Switch light or dark mode" title="Switch light or dark mode">
+                        <i class="bi bi-sun-fill theme-icon-dark"></i>
+                        <i class="bi bi-moon-stars-fill theme-icon-light"></i>
+                    </button>
+                </li>
+
                 <?php if (is_logged_in()): ?>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 <?= $navClass('profile.php') ?>"

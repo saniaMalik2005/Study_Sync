@@ -109,3 +109,28 @@ function require_admin(): void
         redirect('dashboard.php');
     }
 }
+
+// ---------- Theme (light / dark) ----------
+
+// Login kora thakle database er theme (session e ekbar rakhi), na hole cookie
+function current_theme(): string
+{
+    $allowed = ['light', 'dark'];
+
+    if (is_logged_in()) {
+        if (!isset($_SESSION['theme'])) {
+            try {
+                require_once __DIR__ . '/../classes/Preferences.php';
+                $saved = (new Preferences())->getTheme((int)$_SESSION['user_id']);
+                $_SESSION['theme'] = in_array($saved, $allowed, true) ? $saved : 'dark';
+            } catch (PDOException $ex) {
+                error_log($ex->getMessage());
+                $_SESSION['theme'] = 'dark';
+            }
+        }
+        return $_SESSION['theme'];
+    }
+
+    $cookie = $_COOKIE['theme'] ?? 'dark';
+    return in_array($cookie, $allowed, true) ? $cookie : 'dark';
+}
