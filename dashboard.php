@@ -1,8 +1,28 @@
 <?php
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/classes/DashboardStats.php';
+require_once __DIR__ . '/classes/Workload.php';
 
 require_login();
+
+// ---------- Chhoto shahajjokari function (shudhu ei page e) ----------
+function dash_when(int $days): string
+{
+    if ($days <= 0) {
+        return 'Today';
+    }
+    return $days === 1 ? 'Tomorrow' : 'In ' . $days . ' days';
+}
+
+function dash_minutes(int $m): string
+{
+    $h = intdiv($m, 60);
+    $r = $m % 60;
+    if ($h > 0) {
+        return $r > 0 ? $h . 'h ' . $r . 'm' : $h . 'h';
+    }
+    return $r . 'm';
+}
 
 $userId     = (int)$_SESSION['user_id'];
 $today      = date('Y-m-d');
@@ -16,6 +36,7 @@ $dueSoon      = [];
 $sessions     = [];
 $bySubject    = [];
 $plannedMins  = 0;
+$alerts       = [];
 $loadError    = false;
 
 try {
@@ -30,6 +51,16 @@ try {
     error_log($ex->getMessage());
     $loadError = true;
 }
+
+// Crunch-week alert: ala-ra try, jate eta bhangleo bakita thik thake
+try {
+    $alerts = (new Workload())->crunchDays($userId, $today, 14);
+} catch (PDOException $ex) {
+    error_log($ex->getMessage());
+}
+
+$alertsShown = array_slice($alerts, 0, 4);
+$alertsMore  = count($alerts) - count($alertsShown);
 
 $total   = array_sum($counts);
 $percent = $total > 0 ? (int)round($counts['completed'] / $total * 100) : 0;
@@ -59,9 +90,7 @@ foreach ($subjectMap as $byStatus) {
 }
 
 // Somoy: 150 minute -> "2h 30m"
-$studyHours = intdiv($plannedMins, 60);
-$studyRest  = $plannedMins % 60;
-$studyText  = $studyHours . 'h ' . $studyRest . 'm';
+$studyText = dash_minutes($plannedMins);
 
 $priorityBadge = ['high' => 'danger', 'medium' => 'warning text-dark', 'low' => 'secondary'];
 
@@ -98,6 +127,60 @@ require_once __DIR__ . '/includes/header.php';
 
 <?php if ($loadError): ?>
     <div class="alert alert-warning">Could not load some dashboard data. Please try again.</div>
+<?php endif; ?>
+
+<!-- Crunch-week alert -->
+<?php if (!empty($alertsShown)): ?>
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <i class="bi bi-lightning-charge-fill text-warning fs-3"></i>
+                <div>
+                    <h5 class="card-title mb-0">Crunch-week alert</h5>
+                    <small class="text-muted">Work is piling up faster than your planned study time.</small>
+                </div>
+            </div>
+
+            <?php foreach ($alertsShown as $al): ?>
+                <?php
+                $titles = array_map(fn($i) => $i['title'], array_slice($al['items'], 0, 3));
+                $more   = count($al['items']) - count($titles);
+                ?>
+                <div class="alert alert-<?= e($al['level']) ?> mb-2">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <div>
+                            <strong><?= e(dash_when($al['days_until'])) ?></strong>
+                            <span class="opacity-75">&middot; <?= e(date('D, d M', strtotime($al['date']))) ?></span>
+                            <div class="small mt-1">
+                                <?= (int)$al['count'] ?> due:
+                                <?= e(implode(', ', $titles)) ?><?= $more > 0 ? e(' +' . $more . ' more') : '' ?>
+                            </div>
+                        </div>
+                        <div class="text-end small">
+                            Needs about <strong><?= e(dash_minutes($al['needed'])) ?></strong>,
+                            planned <strong><?= e(dash_minutes($al['planned'])) ?></strong>
+                            <div class="fw-semibold">Add about <?= e(dash_minutes($al['gap'])) ?></div>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                <small class="text-muted">
+                    Estimates: High &asymp; 2h, Medium &asymp; 1h, Low &asymp; 30m per assignment.
+                    <?= $alertsMore > 0 ? e('+ ' . $alertsMore . ' more day(s) not shown.') : '' ?>
+                </small>
+                <a href="<?= BASE_URL ?>/study-planner.php" class="btn btn-sm btn-primary">
+                    <i class="bi bi-calendar-plus me-1"></i>Plan study time
+                </a>
+            </div>
+        </div>
+    </div>
+<?php elseif ($total > 0 && !$loadError): ?>
+    <div class="alert alert-success d-flex align-items-center gap-2 mb-4">
+        <i class="bi bi-shield-check fs-5"></i>
+        <span>No crunch days in the next 14 days. You are on track.</span>
+    </div>
 <?php endif; ?>
 
 <!-- Stat cards -->
