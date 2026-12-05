@@ -49,3 +49,14 @@ CREATE TABLE study_sessions (
   FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE RESTRICT,
   INDEX idx_user_date (user_id, study_date)
 );
+CREATE TABLE focus_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  subject_id INT NULL,
+  minutes SMALLINT UNSIGNED NOT NULL,
+  focus_date DATE NOT NULL,
+  completed_at DATETIME NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE SET NULL,
+  INDEX idx_user_date (user_id, focus_date)
+);

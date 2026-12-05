@@ -1,4 +1,5 @@
 <?php
+date_default_timezone_set('Asia/Dhaka');
 // Error handler (shobar age load hobe)
 require_once __DIR__ . '/errors.php';
 
