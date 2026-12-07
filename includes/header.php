@@ -75,6 +75,11 @@ if (is_logged_in()) {
                             <i class="bi bi-stopwatch me-1"></i>Focus
                         </a>
                     </li>
+                                        <li class="nav-item">
+                        <a class="nav-link <?= $navClass('calendar.php') ?>" href="<?= BASE_URL ?>/calendar.php">
+                            <i class="bi bi-calendar3 me-1"></i>Calendar
+                        </a>
+                    </li>
                     <?php if (is_admin()): ?>
                         <li class="nav-item">
                             <a class="nav-link <?= $navClass('admin.php') ?>" href="<?= BASE_URL ?>/admin.php">
