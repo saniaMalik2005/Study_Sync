@@ -71,6 +71,11 @@ if (is_logged_in()) {
                         </a>
                     </li>
                                         <li class="nav-item">
+                        <a class="nav-link <?= $navClass('routine.php') ?>" href="<?= BASE_URL ?>/routine.php">
+                            <i class="bi bi-check2-square me-1"></i>Routine
+                        </a>
+                    </li>
+                                        <li class="nav-item">
                         <a class="nav-link <?= $navClass('focus.php') ?>" href="<?= BASE_URL ?>/focus.php">
                             <i class="bi bi-stopwatch me-1"></i>Focus
                         </a>
