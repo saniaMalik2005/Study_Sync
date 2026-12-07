@@ -60,3 +60,26 @@ CREATE TABLE focus_logs (
   FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE SET NULL,
   INDEX idx_user_date (user_id, focus_date)
 );
+CREATE TABLE routine_items (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  title VARCHAR(120) NOT NULL,
+  time_of_day TIME NOT NULL,
+  days_mask TINYINT UNSIGNED NOT NULL DEFAULT 127,
+  created_on DATE NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_user_time (user_id, time_of_day)
+);
+
+CREATE TABLE routine_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  item_id INT NOT NULL,
+  log_date DATE NOT NULL,
+  done_at DATETIME NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (item_id) REFERENCES routine_items(id) ON DELETE CASCADE,
+  UNIQUE KEY uq_item_date (item_id, log_date),
+  INDEX idx_user_date (user_id, log_date)
+);
