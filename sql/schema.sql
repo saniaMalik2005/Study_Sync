@@ -83,3 +83,14 @@ CREATE TABLE routine_logs (
   UNIQUE KEY uq_item_date (item_id, log_date),
   INDEX idx_user_date (user_id, log_date)
 );
+CREATE TABLE api_tokens (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  name VARCHAR(60) NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  token_hint CHAR(4) NOT NULL,
+  created_at DATETIME NOT NULL,
+  last_used_at DATETIME NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_user (user_id)
+);
