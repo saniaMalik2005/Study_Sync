@@ -70,6 +70,11 @@ if (is_logged_in()) {
                             <i class="bi bi-calendar-event me-1"></i>Study Planner
                         </a>
                     </li>
+                                                <li>
+                                <a class="dropdown-item" href="<?= BASE_URL ?>/ai-access.php">
+                                    <i class="bi bi-robot me-2"></i>AI access
+                                </a>
+                            </li>
                                         <li class="nav-item">
                         <a class="nav-link <?= $navClass('routine.php') ?>" href="<?= BASE_URL ?>/routine.php">
                             <i class="bi bi-check2-square me-1"></i>Routine
