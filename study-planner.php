@@ -12,6 +12,7 @@ $today        = date('Y-m-d');
 
 $errors = [];
 $editId = null;
+
 $form = [
     'subject_id' => 0,
     'title'      => '',
@@ -20,7 +21,6 @@ $form = [
     'end_time'   => '',
 ];
 
-// Subject list (form er dropdown er jonno)
 try {
     $subjects = $subjectModel->getAllByUser($userId);
 } catch (PDOException $ex) {
@@ -29,7 +29,7 @@ try {
     $errors[] = 'Could not load subjects. Please try again.';
 }
 
-// ---------- Edit mode: ?edit=5 ----------
+// Edit mode
 if (isset($_GET['edit'])) {
     try {
         $item = $sessionModel->findForUser((int)$_GET['edit'], $userId);
@@ -44,7 +44,7 @@ if (isset($_GET['edit'])) {
             'subject_id' => (int)$item['subject_id'],
             'title'      => $item['title'],
             'study_date' => $item['study_date'],
-            'start_time' => substr($item['start_time'], 0, 5),   // 10:00:00 -> 10:00
+            'start_time' => substr($item['start_time'], 0, 5),
             'end_time'   => substr($item['end_time'], 0, 5),
         ];
     } else {
@@ -53,9 +53,8 @@ if (isset($_GET['edit'])) {
     }
 }
 
-// ---------- Form submit ----------
+// Form submit
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
     if (!verify_csrf()) {
         set_flash('danger', 'Invalid form submission. Please try again.');
         redirect('study-planner.php');
@@ -63,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $action = $_POST['action'] ?? '';
 
-    // ----- Delete -----
+    // Delete
     if ($action === 'delete') {
         try {
             if ($sessionModel->delete((int)($_POST['id'] ?? 0), $userId)) {
@@ -75,10 +74,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             error_log($ex->getMessage());
             set_flash('danger', 'Something went wrong, try again.');
         }
+
         redirect('study-planner.php');
     }
 
-    // ----- Create / Update -----
+    // Create / Update
     if ($action === 'create' || $action === 'update') {
         $editId = $action === 'update' ? (int)($_POST['id'] ?? 0) : null;
 
@@ -111,14 +111,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'Please choose a valid end time.';
         }
 
-        // Shesh somoy shuru er pore hote hobe ("HH:MM" string tulona kora jay)
         if (empty($errors) && $form['end_time'] <= $form['start_time']) {
             $errors[] = 'End time must be after start time.';
         }
 
         if (empty($errors)) {
             try {
-                // Subject ta ki sotti-i ei user er? (ownership check)
                 if (!$subjectModel->findForUser($form['subject_id'], $userId)) {
                     $errors[] = 'Please choose one of your subjects.';
                 } else {
@@ -127,13 +125,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     if ($action === 'create') {
                         $result = $sessionModel->create(
-                            $userId, $form['subject_id'], $form['title'],
-                            $form['study_date'], $startDb, $endDb
+                            $userId,
+                            $form['subject_id'],
+                            $form['title'],
+                            $form['study_date'],
+                            $startDb,
+                            $endDb
                         );
                     } elseif ($sessionModel->findForUser($editId, $userId)) {
                         $result = $sessionModel->update(
-                            $editId, $userId, $form['subject_id'], $form['title'],
-                            $form['study_date'], $startDb, $endDb
+                            $editId,
+                            $userId,
+                            $form['subject_id'],
+                            $form['title'],
+                            $form['study_date'],
+                            $startDb,
+                            $endDb
                         );
                     } else {
                         set_flash('warning', 'Study session not found.');
@@ -141,15 +148,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
 
                     if ($result['ok']) {
-                        set_flash('success', $action === 'create' ? 'Study session added.' : 'Study session updated.');
+                        set_flash(
+                            'success',
+                            $action === 'create' ? 'Study session added.' : 'Study session updated.'
+                        );
                         redirect('study-planner.php');
                     }
 
-                    // Real rule: somoy mile geche
                     $c = $result['conflict'];
                     $errors[] = 'This time overlaps with "' . $c['title'] . '" ('
-                              . date('g:i A', strtotime($c['start_time'])) . ' - '
-                              . date('g:i A', strtotime($c['end_time'])) . '). Please choose another time.';
+                        . date('g:i A', strtotime($c['start_time'])) . ' - '
+                        . date('g:i A', strtotime($c['end_time']))
+                        . '). Please choose another time.';
                 }
             } catch (PDOException $ex) {
                 error_log($ex->getMessage());
@@ -159,8 +169,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ---------- List (upcoming / past / all) ----------
-$when = in_array($_GET['when'] ?? '', ['upcoming', 'past', 'all'], true) ? $_GET['when'] : 'upcoming';
+// Session list
+$when = in_array($_GET['when'] ?? '', ['upcoming', 'past', 'all'], true)
+    ? $_GET['when']
+    : 'upcoming';
 
 try {
     $sessions = $sessionModel->getByUser($userId, $when, $today);
@@ -171,158 +183,325 @@ try {
 }
 
 $pageTitle = 'Study Planner';
+$pageCss = 'study-planner.css';
+
 require_once __DIR__ . '/includes/header.php';
+
+$totalSessions = count($sessions);
+$todaySessions = 0;
+$upcomingSessions = 0;
+
+foreach ($sessions as $session) {
+    if ($session['study_date'] === $today) {
+        $todaySessions++;
+    }
+    if ($session['study_date'] >= $today) {
+        $upcomingSessions++;
+    }
+}
 ?>
 
-<h2 class="mb-4">Study Planner</h2>
+<div class="planner-page">
 
-<div class="row g-4">
+    <section class="planner-hero">
+        <div class="planner-hero-content">
+            <div class="planner-eyebrow">
+                <span class="planner-eyebrow-dot"></span>
+                YOUR PERSONAL STUDY SPACE
+            </div>
 
-    <!-- Add / Edit form -->
-    <div class="col-lg-4">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h5 class="card-title mb-3"><?= $editId ? 'Edit Study Session' : 'Add Study Session' ?></h5>
+            <h1>Plan your time.<br><span>Own your progress.</span></h1>
 
-                <?php if (!empty($errors)): ?>
-                    <div class="alert alert-danger">
-                        <ul class="mb-0">
+            <p>Build a focused routine, organize your study sessions, and make every hour count.</p>
+
+            <div class="planner-hero-meta">
+                <span class="planner-meta-icon">✦</span>
+                Stay consistent. Keep growing.
+            </div>
+        </div>
+
+        <div class="planner-hero-art" aria-hidden="true">
+            <div class="planner-orbit orbit-one"></div>
+            <div class="planner-orbit orbit-two"></div>
+            <div class="planner-hero-clock">
+                <div class="clock-center">✦</div>
+                <div class="clock-hand hand-one"></div>
+                <div class="clock-hand hand-two"></div>
+            </div>
+            <div class="planner-floating-card floating-card-one">
+                <span>✦</span> Focus time
+            </div>
+            <div class="planner-floating-card floating-card-two">
+                <span>✓</span> Stay on track
+            </div>
+        </div>
+    </section>
+
+    <section class="planner-stats">
+        <div class="planner-stat-card">
+            <div class="planner-stat-icon purple">▦</div>
+            <div>
+                <span class="planner-stat-label">Sessions shown</span>
+                <strong><?= $totalSessions ?></strong>
+            </div>
+        </div>
+
+        <div class="planner-stat-card">
+            <div class="planner-stat-icon cyan">◷</div>
+            <div>
+                <span class="planner-stat-label">Today's sessions</span>
+                <strong><?= $todaySessions ?></strong>
+            </div>
+        </div>
+
+        <div class="planner-stat-card">
+            <div class="planner-stat-icon pink">↗</div>
+            <div>
+                <span class="planner-stat-label">Upcoming in view</span>
+                <strong><?= $upcomingSessions ?></strong>
+            </div>
+        </div>
+    </section>
+
+    <div class="planner-layout">
+
+        <!-- Add / Edit session -->
+        <section class="planner-panel planner-form-panel">
+            <div class="planner-panel-heading">
+                <div>
+                    <span class="planner-section-kicker"><?= $editId ? 'UPDATE YOUR PLAN' : 'MAKE IT HAPPEN' ?></span>
+                    <h2><?= $editId ? 'Edit session' : 'Create a session' ?></h2>
+                    <p><?= $editId ? 'Adjust your study schedule.' : 'Add a new block to your study routine.' ?></p>
+                </div>
+                <div class="planner-heading-icon"><?= $editId ? '✎' : '+' ?></div>
+            </div>
+
+            <?php if (!empty($errors)): ?>
+                <div class="planner-alert">
+                    <div class="planner-alert-icon">!</div>
+                    <div>
+                        <strong>Please check the following</strong>
+                        <ul>
                             <?php foreach ($errors as $error): ?>
                                 <li><?= e($error) ?></li>
                             <?php endforeach; ?>
                         </ul>
                     </div>
-                <?php endif; ?>
+                </div>
+            <?php endif; ?>
 
-                <?php if (empty($subjects)): ?>
-                    <div class="alert alert-warning mb-0">
-                        You need a subject first.
-                        <a href="<?= BASE_URL ?>/subjects.php">Add a subject</a>
+            <?php if (empty($subjects)): ?>
+                <div class="planner-empty-subject">
+                    <div class="planner-empty-icon">▤</div>
+                    <h3>One more step!</h3>
+                    <p>You need to add a subject before creating a study session.</p>
+                    <a href="<?= BASE_URL ?>/subjects.php" class="planner-primary-btn">
+                        Add a subject <span>→</span>
+                    </a>
+                </div>
+            <?php else: ?>
+                <form id="sessionForm" method="POST" action="<?= BASE_URL ?>/study-planner.php" novalidate>
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="<?= $editId ? 'update' : 'create' ?>">
+
+                    <?php if ($editId): ?>
+                        <input type="hidden" name="id" value="<?= (int)$editId ?>">
+                    <?php endif; ?>
+
+                    <div class="planner-field">
+                        <label for="session_title">Session title</label>
+                        <input
+                            type="text"
+                            id="session_title"
+                            name="title"
+                            placeholder="e.g. Prepare for mathematics exam"
+                            value="<?= e($form['title']) ?>"
+                            maxlength="200"
+                            required
+                        >
                     </div>
-                <?php else: ?>
-                    <form id="sessionForm" method="POST" action="<?= BASE_URL ?>/study-planner.php" novalidate>
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="action" value="<?= $editId ? 'update' : 'create' ?>">
-                        <?php if ($editId): ?>
-                            <input type="hidden" name="id" value="<?= (int)$editId ?>">
-                        <?php endif; ?>
 
-                        <div class="mb-3">
-                            <label for="session_title" class="form-label">Title</label>
-                            <input type="text" class="form-control" id="session_title" name="title"
-                                   value="<?= e($form['title']) ?>" maxlength="200" required>
-                            <div class="invalid-feedback">Title cannot be empty.</div>
+                    <div class="planner-field">
+                        <label for="session_subject">Choose subject</label>
+                        <select id="session_subject" name="subject_id" required>
+                            <option value="">Select a subject</option>
+                            <?php foreach ($subjects as $s): ?>
+                                <option
+                                    value="<?= (int)$s['id'] ?>"
+                                    <?= (int)$form['subject_id'] === (int)$s['id'] ? 'selected' : '' ?>
+                                >
+                                    <?= e($s['subject_name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="planner-field">
+                        <label for="session_date">Study date</label>
+                        <input
+                            type="date"
+                            id="session_date"
+                            name="study_date"
+                            value="<?= e($form['study_date']) ?>"
+                            required
+                        >
+                    </div>
+
+                    <div class="planner-time-grid">
+                        <div class="planner-field">
+                            <label for="session_start">Start time</label>
+                            <input
+                                type="time"
+                                id="session_start"
+                                name="start_time"
+                                value="<?= e($form['start_time']) ?>"
+                                required
+                            >
                         </div>
 
-                        <div class="mb-3">
-                            <label for="session_subject" class="form-label">Subject</label>
-                            <select class="form-select" id="session_subject" name="subject_id" required>
-                                <option value="">Choose a subject</option>
-                                <?php foreach ($subjects as $s): ?>
-                                    <option value="<?= (int)$s['id'] ?>" <?= (int)$form['subject_id'] === (int)$s['id'] ? 'selected' : '' ?>>
-                                        <?= e($s['subject_name']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                            <div class="invalid-feedback">Please choose a subject.</div>
+                        <div class="planner-field">
+                            <label for="session_end">End time</label>
+                            <input
+                                type="time"
+                                id="session_end"
+                                name="end_time"
+                                value="<?= e($form['end_time']) ?>"
+                                required
+                            >
                         </div>
+                    </div>
 
-                        <div class="mb-3">
-                            <label for="session_date" class="form-label">Date</label>
-                            <input type="date" class="form-control" id="session_date" name="study_date"
-                                   value="<?= e($form['study_date']) ?>" required>
-                            <div class="invalid-feedback">Please choose a date.</div>
-                        </div>
+                    <div class="planner-form-hint">
+                        <span>◷</span> Choose a time slot that works best for you.
+                    </div>
 
-                        <div class="row">
-                            <div class="col-6 mb-3">
-                                <label for="session_start" class="form-label">Start</label>
-                                <input type="time" class="form-control" id="session_start" name="start_time"
-                                       value="<?= e($form['start_time']) ?>" required>
-                                <div class="invalid-feedback">Choose a start time.</div>
-                            </div>
-                            <div class="col-6 mb-3">
-                                <label for="session_end" class="form-label">End</label>
-                                <input type="time" class="form-control" id="session_end" name="end_time"
-                                       value="<?= e($form['end_time']) ?>" required>
-                                <div class="invalid-feedback" id="endTimeFeedback">End time must be after start time.</div>
-                            </div>
-                        </div>
+                    <button type="submit" class="planner-primary-btn planner-submit-btn">
+                        <span><?= $editId ? 'Save changes' : 'Add study session' ?></span>
+                        <span class="planner-btn-arrow">→</span>
+                    </button>
 
-                        <button type="submit" class="btn btn-primary"><?= $editId ? 'Update' : 'Add Session' ?></button>
-                        <?php if ($editId): ?>
-                            <a href="<?= BASE_URL ?>/study-planner.php" class="btn btn-outline-secondary">Cancel</a>
-                        <?php endif; ?>
-                    </form>
-                <?php endif; ?>
+                    <?php if ($editId): ?>
+                        <a href="<?= BASE_URL ?>/study-planner.php" class="planner-cancel-btn">Cancel editing</a>
+                    <?php endif; ?>
+                </form>
+            <?php endif; ?>
+        </section>
+
+        <!-- Session list -->
+        <section class="planner-panel planner-sessions-panel">
+            <div class="planner-panel-heading sessions-heading">
+                <div>
+                    <span class="planner-section-kicker">YOUR SCHEDULE</span>
+                    <h2>Study sessions</h2>
+                    <p>Keep an eye on what you need to get done.</p>
+                </div>
+                <div class="planner-heading-icon">▤</div>
             </div>
-        </div>
+
+            <div class="planner-filter-tabs">
+                <?php foreach (['upcoming' => 'Upcoming', 'past' => 'Past', 'all' => 'All sessions'] as $key => $label): ?>
+                    <a
+                        href="<?= BASE_URL ?>/study-planner.php?when=<?= e($key) ?>"
+                        class="<?= $when === $key ? 'active' : '' ?>"
+                    >
+                        <?= e($label) ?>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+
+            <?php if (empty($sessions)): ?>
+                <div class="planner-empty-state">
+                    <div class="planner-empty-illustration">
+                        <span>◷</span>
+                        <i></i>
+                    </div>
+                    <h3>No sessions here yet</h3>
+                    <p>
+                        <?= $when === 'past'
+                            ? 'Your completed schedule history will appear here.'
+                            : 'Your schedule is waiting. Add a study session to get started.' ?>
+                    </p>
+                </div>
+            <?php else: ?>
+                <div class="planner-session-list">
+                    <?php foreach ($sessions as $row): ?>
+                        <?php
+                            $isToday = $row['study_date'] === $today;
+                            $isPast = $row['study_date'] < $today;
+                        ?>
+
+                        <article class="planner-session-item <?= $isPast ? 'is-past' : '' ?>">
+                            <div class="planner-session-date">
+                                <span class="session-day">
+                                    <?= e(date('d', strtotime($row['study_date']))) ?>
+                                </span>
+                                <span class="session-month">
+                                    <?= e(date('M', strtotime($row['study_date']))) ?>
+                                </span>
+                            </div>
+
+                            <div class="planner-session-details">
+                                <div class="planner-session-title-row">
+                                    <h3><?= e($row['title']) ?></h3>
+                                    <?php if ($isToday): ?>
+                                        <span class="planner-today-badge">TODAY</span>
+                                    <?php elseif ($isPast): ?>
+                                        <span class="planner-past-badge">PAST</span>
+                                    <?php endif; ?>
+                                </div>
+
+                                <div class="planner-session-info">
+                                    <span class="session-subject">
+                                        <span>▤</span> <?= e($row['subject_name']) ?>
+                                    </span>
+                                    <span class="session-time">
+                                        <span>◷</span>
+                                        <?= e(date('g:i A', strtotime($row['start_time']))) ?>
+                                        – <?= e(date('g:i A', strtotime($row['end_time']))) ?>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="planner-session-actions">
+                                <a
+                                    href="<?= BASE_URL ?>/study-planner.php?edit=<?= (int)$row['id'] ?>"
+                                    class="planner-edit-btn"
+                                    aria-label="Edit session"
+                                >✎</a>
+
+                                <form
+                                    method="POST"
+                                    action="<?= BASE_URL ?>/study-planner.php"
+                                    class="delete-session-form"
+                                >
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+                                    <button type="submit" class="planner-delete-btn" aria-label="Delete session">×</button>
+                                </form>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </section>
     </div>
 
-    <!-- List -->
-    <div class="col-lg-8">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-
-                <ul class="nav nav-pills mb-3">
-                    <?php foreach (['upcoming' => 'Upcoming', 'past' => 'Past', 'all' => 'All'] as $key => $label): ?>
-                        <li class="nav-item">
-                            <a class="nav-link <?= $when === $key ? 'active' : '' ?>"
-                               href="<?= BASE_URL ?>/study-planner.php?when=<?= e($key) ?>"><?= e($label) ?></a>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-
-                <?php if (empty($sessions)): ?>
-                    <p class="text-muted mb-0">No study sessions found.</p>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="table align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Date</th>
-                                    <th>Time</th>
-                                    <th>Title</th>
-                                    <th>Subject</th>
-                                    <th class="text-end">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($sessions as $row): ?>
-                                    <tr>
-                                        <td class="text-nowrap">
-                                            <?= e(date('d M Y', strtotime($row['study_date']))) ?>
-                                            <?php if ($row['study_date'] === $today): ?>
-                                                <span class="badge bg-primary">Today</span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td class="text-nowrap">
-                                            <?= e(date('g:i A', strtotime($row['start_time']))) ?>
-                                            - <?= e(date('g:i A', strtotime($row['end_time']))) ?>
-                                        </td>
-                                        <td class="fw-semibold"><?= e($row['title']) ?></td>
-                                        <td><?= e($row['subject_name']) ?></td>
-                                        <td class="text-end text-nowrap">
-                                            <a href="<?= BASE_URL ?>/study-planner.php?edit=<?= (int)$row['id'] ?>"
-                                               class="btn btn-sm btn-outline-primary">Edit</a>
-                                            <form method="POST" action="<?= BASE_URL ?>/study-planner.php"
-                                                  class="d-inline delete-session-form">
-                                                <?= csrf_field() ?>
-                                                <input type="hidden" name="action" value="delete">
-                                                <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </div>
+    <div class="planner-bottom-note">
+        <span>✦</span>
+        <p>A little progress each day adds up to big results.</p>
     </div>
 
 </div>
+
+<script>
+document.querySelectorAll('.delete-session-form').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+        if (!confirm('Are you sure you want to delete this study session?')) {
+            event.preventDefault();
+        }
+    });
+});
+</script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
