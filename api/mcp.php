@@ -1,5 +1,5 @@
+
 <?php
-// Eta browser er jonno na, MCP server er jonno. Session lage na, shudhu token.
 date_default_timezone_set('Asia/Dhaka');
 
 require_once __DIR__ . '/../includes/errors.php';
@@ -26,212 +26,408 @@ function fail(int $code, string $message): void
     out($code, ['success' => false, 'message' => $message]);
 }
 
-// Subject er nam theke subject khuje ber kora (boro-chhoto hater lekha mile jabe)
 function find_subject(array $subjects, string $name): ?array
 {
     $name = mb_strtolower(trim($name));
+
     foreach ($subjects as $s) {
         if (mb_strtolower($s['subject_name']) === $name) {
             return $s;
         }
     }
+
     return null;
 }
 
 function subject_names(array $subjects): string
 {
-    return implode(', ', array_map(fn($s) => $s['subject_name'], $subjects));
+    return implode(', ', array_map(
+        fn($s) => $s['subject_name'],
+        $subjects
+    ));
 }
 
-// 1. Shudhu POST
+// Only POST requests are allowed.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     fail(405, 'Method not allowed.');
 }
 
-// 2. Token (custom header: Apache onek somoy Authorization header ke fele dey)
+// API token authentication.
 $token = trim($_SERVER['HTTP_X_API_TOKEN'] ?? '');
+
 if ($token === '') {
     fail(401, 'Missing API token.');
 }
 
-// 3. Body
+// Read JSON request body.
 $in = json_decode(file_get_contents('php://input'), true);
+
 if (!is_array($in)) {
     fail(400, 'Invalid request body.');
 }
+
 $action = (string)($in['action'] ?? '');
 
 $priorities = ['low', 'medium', 'high'];
-$statuses   = ['pending', 'in_progress', 'completed'];
-$today      = date('Y-m-d');
+$statuses = ['pending', 'in_progress', 'completed'];
+$today = date('Y-m-d');
 
 try {
     $userId = (new ApiToken())->authenticate($token);
+
     if ($userId === null) {
         fail(401, 'Invalid or revoked API token.');
     }
 
-    $subjectModel    = new Subject();
+    $subjectModel = new Subject();
     $assignmentModel = new Assignment();
 
     switch ($action) {
 
-        // ---------- Subject er talika ----------
+        // ---------- List subjects ----------
         case 'list_subjects':
             $subjects = $subjectModel->getAllByUser($userId);
-            out(200, ['success' => true, 'data' => ['subjects' => array_map(fn($s) => [
-                'name'        => $s['subject_name'],
-                'description' => (string)($s['description'] ?? ''),
-            ], $subjects)]]);
 
-        // ---------- Assignment er talika (filter soho) ----------
+            out(200, [
+                'success' => true,
+                'data' => [
+                    'subjects' => array_map(fn($s) => [
+                        'name' => $s['subject_name'],
+                        'description' => (string)($s['description'] ?? ''),
+                    ], $subjects)
+                ]
+            ]);
+
+        // ---------- List assignments ----------
         case 'list_assignments':
             $subjects = $subjectModel->getAllByUser($userId);
-            $filters  = ['search' => trim((string)($in['search'] ?? '')), 'subject_id' => 0, 'priority' => '', 'status' => ''];
+
+            $filters = [
+                'search' => trim((string)($in['search'] ?? '')),
+                'subject_id' => 0,
+                'priority' => '',
+                'status' => ''
+            ];
 
             $status = (string)($in['status'] ?? '');
+
             if ($status !== '') {
                 if (!in_array($status, $statuses, true)) {
                     fail(422, 'status must be one of: ' . implode(', ', $statuses));
                 }
+
                 $filters['status'] = $status;
             }
 
             $priority = (string)($in['priority'] ?? '');
+
             if ($priority !== '') {
                 if (!in_array($priority, $priorities, true)) {
                     fail(422, 'priority must be one of: ' . implode(', ', $priorities));
                 }
+
                 $filters['priority'] = $priority;
             }
 
             $subjectName = trim((string)($in['subject'] ?? ''));
+
             if ($subjectName !== '') {
                 $found = find_subject($subjects, $subjectName);
+
                 if (!$found) {
                     fail(422, 'Unknown subject. Your subjects: ' . subject_names($subjects));
                 }
+
                 $filters['subject_id'] = (int)$found['id'];
             }
 
             $limit = max(1, min(50, (int)($in['limit'] ?? 20)));
+
             $total = $assignmentModel->countFiltered($userId, $filters);
-            $rows  = $assignmentModel->getFiltered($userId, $filters, $limit, 0);
+            $rows = $assignmentModel->getFiltered($userId, $filters, $limit, 0);
 
-            out(200, ['success' => true, 'data' => [
-                'total_matching' => $total,
-                'returned'       => count($rows),
-                'assignments'    => array_map(fn($a) => [
-                    'id'          => (int)$a['id'],
-                    'title'       => $a['title'],
-                    'subject'     => $a['subject_name'],
-                    'priority'    => $a['priority'],
-                    'status'      => $a['status'],
-                    'due_date'    => $a['due_date'],
-                    'overdue'     => $a['status'] !== 'completed' && $a['due_date'] < $today,
-                    'description' => mb_substr((string)($a['description'] ?? ''), 0, 300),
-                ], $rows),
-            ]]);
+            out(200, [
+                'success' => true,
+                'data' => [
+                    'total_matching' => $total,
+                    'returned' => count($rows),
+                    'assignments' => array_map(fn($a) => [
+                        'id' => (int)$a['id'],
+                        'title' => $a['title'],
+                        'subject' => $a['subject_name'],
+                        'priority' => $a['priority'],
+                        'status' => $a['status'],
+                        'due_date' => $a['due_date'],
+                        'overdue' => $a['status'] !== 'completed' && $a['due_date'] < $today,
+                        'description' => mb_substr((string)($a['description'] ?? ''), 0, 300),
+                    ], $rows),
+                ]
+            ]);
 
-        // ---------- Agamir deadline (overdue soho) ----------
+        // ---------- Upcoming deadlines ----------
         case 'upcoming_deadlines':
-            $days  = max(1, min(30, (int)($in['days'] ?? 7)));
+            $days = max(1, min(30, (int)($in['days'] ?? 7)));
             $until = date('Y-m-d', strtotime('+' . $days . ' days'));
-            $rows  = (new DashboardStats())->dueSoon($userId, $until, 50);
 
-            out(200, ['success' => true, 'data' => [
-                'today'     => $today,
-                'until'     => $until,
-                'deadlines' => array_map(fn($a) => [
-                    'id'        => (int)$a['id'],
-                    'title'     => $a['title'],
-                    'subject'   => $a['subject_name'],
-                    'priority'  => $a['priority'],
-                    'status'    => $a['status'],
-                    'due_date'  => $a['due_date'],
-                    'days_left' => (int)round((strtotime($a['due_date']) - strtotime($today)) / 86400),
-                ], $rows),
-            ]]);
+            $rows = (new DashboardStats())->dueSoon($userId, $until, 50);
 
-        // ---------- Kon din e kaj jome jachchhe ----------
+            out(200, [
+                'success' => true,
+                'data' => [
+                    'today' => $today,
+                    'until' => $until,
+                    'deadlines' => array_map(fn($a) => [
+                        'id' => (int)$a['id'],
+                        'title' => $a['title'],
+                        'subject' => $a['subject_name'],
+                        'priority' => $a['priority'],
+                        'status' => $a['status'],
+                        'due_date' => $a['due_date'],
+                        'days_left' => (int)round(
+                            (strtotime($a['due_date']) - strtotime($today)) / 86400
+                        ),
+                    ], $rows),
+                ]
+            ]);
+
+        // ---------- Workload alerts ----------
         case 'crunch_alerts':
             $alerts = (new Workload())->crunchDays($userId, $today, 14);
 
-            out(200, ['success' => true, 'data' => [
-                'note'   => 'Minutes are rough estimates: high=120, medium=60, low=30 per assignment.',
-                'alerts' => array_map(fn($al) => [
-                    'date'            => $al['date'],
-                    'days_until'      => $al['days_until'],
-                    'assignments_due' => $al['count'],
-                    'titles'          => array_map(fn($i) => $i['title'], $al['items']),
-                    'needed_minutes'  => $al['needed'],
-                    'planned_minutes' => $al['planned'],
-                    'missing_minutes' => $al['gap'],
-                    'level'           => $al['level'] === 'danger' ? 'urgent' : 'warning',
-                ], $alerts),
-            ]]);
+            out(200, [
+                'success' => true,
+                'data' => [
+                    'note' => 'Minutes are rough estimates: high=120, medium=60, low=30 per assignment.',
+                    'alerts' => array_map(fn($al) => [
+                        'date' => $al['date'],
+                        'days_until' => $al['days_until'],
+                        'assignments_due' => $al['count'],
+                        'titles' => array_map(fn($i) => $i['title'], $al['items']),
+                        'needed_minutes' => $al['needed'],
+                        'planned_minutes' => $al['planned'],
+                        'missing_minutes' => $al['gap'],
+                        'level' => $al['level'] === 'danger' ? 'urgent' : 'warning',
+                    ], $alerts),
+                ]
+            ]);
 
-        // ---------- Notun assignment ----------
+        // ---------- Add assignment ----------
         case 'add_assignment':
-            $title       = trim((string)($in['title'] ?? ''));
+            $title = trim((string)($in['title'] ?? ''));
             $description = trim((string)($in['description'] ?? ''));
-            $priority    = (string)($in['priority'] ?? 'medium');
-            $dueDate     = trim((string)($in['due_date'] ?? ''));
+            $priority = (string)($in['priority'] ?? 'medium');
+            $dueDate = trim((string)($in['due_date'] ?? ''));
             $subjectName = trim((string)($in['subject'] ?? ''));
 
             if ($title === '' || mb_strlen($title) > 200) {
                 fail(422, 'title is required and must be 200 characters or less.');
             }
+
             if (mb_strlen($description) > 2000) {
                 fail(422, 'description must be 2000 characters or less.');
             }
+
             if (!in_array($priority, $priorities, true)) {
                 fail(422, 'priority must be one of: ' . implode(', ', $priorities));
             }
 
             $date = DateTime::createFromFormat('Y-m-d', $dueDate);
+
             if (!$date || $date->format('Y-m-d') !== $dueDate) {
                 fail(422, 'due_date must look like 2026-12-31.');
             }
 
             $subjects = $subjectModel->getAllByUser($userId);
-            $found    = find_subject($subjects, $subjectName);
+            $found = find_subject($subjects, $subjectName);
+
             if (!$found) {
                 fail(422, 'Unknown subject. Your subjects: ' . subject_names($subjects));
             }
 
-            // AI jeno hajar hajar assignment bhore na dey
-            $all = $assignmentModel->countFiltered($userId, ['search' => '', 'subject_id' => 0, 'priority' => '', 'status' => '']);
+            $all = $assignmentModel->countFiltered($userId, [
+                'search' => '',
+                'subject_id' => 0,
+                'priority' => '',
+                'status' => ''
+            ]);
+
             if ($all >= 2000) {
                 fail(422, 'Assignment limit reached.');
             }
 
-            $assignmentModel->create($userId, (int)$found['id'], $title, $description, $priority, $dueDate, 'pending');
+            $assignmentModel->create(
+                $userId,
+                (int)$found['id'],
+                $title,
+                $description,
+                $priority,
+                $dueDate,
+                'pending'
+            );
 
-            out(200, ['success' => true, 'data' => ['message' =>
-                'Added "' . $title . '" to ' . $found['subject_name'] . ', due ' . $dueDate . '.']]);
+            out(200, [
+                'success' => true,
+                'data' => [
+                    'message' => 'Added "' . $title . '" to ' .
+                        $found['subject_name'] . ', due ' . $dueDate . '.'
+                ]
+            ]);
 
-        // ---------- Status bodlano ----------
+        // ---------- Update assignment status ----------
         case 'set_assignment_status':
-            $id     = (int)($in['assignment_id'] ?? 0);
+            $id = (int)($in['assignment_id'] ?? 0);
             $status = (string)($in['status'] ?? '');
 
             if ($id <= 0 || !in_array($status, $statuses, true)) {
                 fail(422, 'assignment_id and a valid status (' . implode(', ', $statuses) . ') are required.');
             }
 
-            $item = $assignmentModel->findForUser($id, $userId);   // ownership check
+            $item = $assignmentModel->findForUser($id, $userId);
+
             if (!$item) {
                 fail(404, 'Assignment not found.');
             }
 
             $assignmentModel->updateStatus($id, $userId, $status);
-            out(200, ['success' => true, 'data' => ['message' =>
-                '"' . $item['title'] . '" is now ' . $status . '.']]);
+
+            out(200, [
+                'success' => true,
+                'data' => [
+                    'message' => '"' . $item['title'] . '" is now ' . $status . '.'
+                ]
+            ]);
+
+        // ---------- Delete assignment through MCP ----------
+        case 'delete_assignment':
+            $id = (int)($in['assignment_id'] ?? 0);
+
+            if ($id <= 0) {
+                fail(422, 'A valid assignment_id is required.');
+            }
+
+            $item = $assignmentModel->findForUser($id, $userId);
+
+            if (!$item) {
+                fail(404, 'Assignment not found.');
+            }
+
+            if (!$assignmentModel->delete($id, $userId)) {
+                fail(500, 'Assignment could not be deleted.');
+            }
+
+            out(200, [
+                'success' => true,
+                'data' => [
+                    'message' => 'Assignment "' . $item['title'] . '" deleted successfully.'
+                ]
+            ]);
+
+        // ---------- Study summary ----------
+        case 'study_summary':
+            $stats = new DashboardStats();
+
+            $counts = $stats->statusCounts($userId);
+            $overdue = $stats->overdueCount($userId, $today);
+            $total = array_sum($counts);
+
+            out(200, [
+                'success' => true,
+                'data' => [
+                    'total' => $total,
+                    'pending' => $counts['pending'],
+                    'in_progress' => $counts['in_progress'],
+                    'completed' => $counts['completed'],
+                    'overdue' => $overdue,
+                    'completion_percentage' => $total > 0
+                        ? round(($counts['completed'] / $total) * 100, 1)
+                        : 0,
+                ]
+            ]);
+
+        // ---------- Study recommendations ----------
+        case 'study_recommendations':
+            $filters = [
+                'search' => '',
+                'subject_id' => 0,
+                'priority' => '',
+                'status' => ''
+            ];
+
+            // Project limit is 2000 assignments per user.
+            $rows = $assignmentModel->getFiltered($userId, $filters, 2000, 0);
+
+            // Ignore completed assignments.
+            $rows = array_values(array_filter($rows, fn($a) =>
+                $a['status'] !== 'completed'
+            ));
+
+            $priorityOrder = [
+                'high' => 1,
+                'medium' => 2,
+                'low' => 3
+            ];
+
+            usort($rows, function ($a, $b) use ($today, $priorityOrder) {
+                $aOverdue = $a['due_date'] < $today;
+                $bOverdue = $b['due_date'] < $today;
+
+                if ($aOverdue !== $bOverdue) {
+                    return $aOverdue ? -1 : 1;
+                }
+
+                $dateCompare = strcmp($a['due_date'], $b['due_date']);
+
+                if ($dateCompare !== 0) {
+                    return $dateCompare;
+                }
+
+                return ($priorityOrder[$a['priority']] ?? 2)
+                    <=> ($priorityOrder[$b['priority']] ?? 2);
+            });
+
+            $recommendations = [];
+
+            foreach (array_slice($rows, 0, 5) as $a) {
+                $daysLeft = (int)round(
+                    (strtotime($a['due_date']) - strtotime($today)) / 86400
+                );
+
+                if ($daysLeft < 0) {
+                    $reason = 'This assignment is overdue. Complete it as soon as possible.';
+                } elseif ($daysLeft === 0) {
+                    $reason = 'This assignment is due today.';
+                } elseif ($daysLeft <= 2) {
+                    $reason = 'The deadline is very close.';
+                } elseif ($a['priority'] === 'high') {
+                    $reason = 'This assignment has high priority.';
+                } else {
+                    $reason = 'Work on this assignment according to its deadline.';
+                }
+
+                $recommendations[] = [
+                    'id' => (int)$a['id'],
+                    'title' => $a['title'],
+                    'subject' => $a['subject_name'],
+                    'priority' => $a['priority'],
+                    'status' => $a['status'],
+                    'due_date' => $a['due_date'],
+                    'days_left' => $daysLeft,
+                    'reason' => $reason,
+                ];
+            }
+
+            out(200, [
+                'success' => true,
+                'data' => [
+                    'recommendations' => $recommendations,
+                    'note' => 'Recommendations are based on due dates and assignment priority.'
+                ]
+            ]);
 
         default:
             fail(400, 'Unknown action.');
     }
+
 } catch (PDOException $ex) {
     error_log($ex->getMessage());
     fail(500, 'Something went wrong, try again.');

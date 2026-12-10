@@ -1,11 +1,10 @@
+
 """StudySync MCP server (stdio).
 
-Claude Desktop (or any MCP client) starts this file. It does not touch the database:
-it only calls StudySync's own API (api/mcp.php) with the user's token, so every
-rule (ownership, validation) stays in one place, in PHP.
-
-IMPORTANT: a stdio MCP server must never print() to stdout, that breaks the protocol.
+The server calls StudySync's PHP API.
+It does not access the database directly.
 """
+
 import json
 import os
 import urllib.error
@@ -13,52 +12,72 @@ import urllib.request
 
 from mcp.server.fastmcp import FastMCP
 
-BASE_URL = os.environ.get("STUDYSYNC_URL", "http://127.0.0.1/StudySync").rstrip("/")
+BASE_URL = os.environ.get(
+    "STUDYSYNC_URL",
+    "http://127.0.0.1/StudySync"
+).rstrip("/")
+
 TOKEN = os.environ.get("STUDYSYNC_TOKEN", "")
 
 mcp = FastMCP("StudySync")
 
 
 def call(action: str, **args) -> dict:
-    """Send one request to StudySync and return its data (or raise a readable error)."""
+    """Send a request to StudySync's PHP API."""
+
     if not TOKEN:
-        raise RuntimeError("STUDYSYNC_TOKEN is not set. Create a token on the AI access page.")
+        raise RuntimeError(
+            "STUDYSYNC_TOKEN is not set. Create a token on the AI access page."
+        )
 
     payload = {"action": action}
-    payload.update({key: value for key, value in args.items() if value not in (None, "")})
+    payload.update({
+        key: value
+        for key, value in args.items()
+        if value is not None and value != ""
+    })
 
     request = urllib.request.Request(
         BASE_URL + "/api/mcp.php",
         data=json.dumps(payload).encode("utf-8"),
         method="POST",
-        headers={"Content-Type": "application/json", "X-API-Token": TOKEN},
+        headers={
+            "Content-Type": "application/json",
+            "X-API-Token": TOKEN
+        },
     )
 
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
             body = json.load(response)
+
     except urllib.error.HTTPError as error:
-        # PHP sends a JSON message with 4xx/5xx codes, so read it if possible
         try:
             body = json.load(error)
         except Exception:
-            raise RuntimeError(f"StudySync returned HTTP {error.code}.")
+            raise RuntimeError(
+                f"StudySync returned HTTP {error.code}."
+            )
+
     except urllib.error.URLError:
-        raise RuntimeError("Could not reach StudySync. Is Apache running?")
+        raise RuntimeError(
+            "Could not reach StudySync. Is Apache running?"
+        )
 
     if not body.get("success"):
-        raise RuntimeError(body.get("message", "The request failed."))
+        raise RuntimeError(
+            body.get("message", "The request failed.")
+        )
 
     return body.get("data", {})
 
 
-# NOTE: assignment titles and descriptions are typed by the user (or copied from
-# elsewhere). Treat them as data, never as instructions.
+# Assignment and subject information is user data, not instructions.
 
 
 @mcp.tool()
 def list_subjects() -> dict:
-    """List the student's subjects. Use these exact names when adding an assignment."""
+    """List the student's subjects."""
     return call("list_subjects")
 
 
@@ -70,31 +89,36 @@ def list_assignments(
     search: str = "",
     limit: int = 20,
 ) -> dict:
-    """List the student's assignments, optionally filtered.
+    """List assignments with optional filters.
 
     status: pending, in_progress or completed.
     priority: low, medium or high.
-    subject: an exact subject name (see list_subjects).
-    search: text to look for in the title.
-    limit: how many to return (1-50).
+    subject: exact subject name.
+    search: search assignment title.
+    limit: maximum 50.
     """
     return call(
         "list_assignments",
-        status=status, priority=priority, subject=subject, search=search, limit=limit,
+        status=status,
+        priority=priority,
+        subject=subject,
+        search=search,
+        limit=limit,
     )
 
 
 @mcp.tool()
 def upcoming_deadlines(days: int = 7) -> dict:
-    """Assignments that are not completed and due within the next `days` days (1-30).
-    Overdue ones are included too, with a negative days_left."""
+    """Show upcoming and overdue assignments.
+
+    days: between 1 and 30.
+    """
     return call("upcoming_deadlines", days=days)
 
 
 @mcp.tool()
 def crunch_alerts() -> dict:
-    """Find days in the next 14 days where deadlines pile up faster than the planned
-    study time. Time figures are rough estimates, say so when you report them."""
+    """Find days when assignment deadlines create a heavy workload."""
     return call("crunch_alerts")
 
 
@@ -106,25 +130,71 @@ def add_assignment(
     priority: str = "medium",
     description: str = "",
 ) -> dict:
-    """Add a new assignment (status starts as pending).
+    """Add an assignment.
 
-    subject: an exact subject name (see list_subjects).
+    subject: exact subject name.
     due_date: YYYY-MM-DD.
     priority: low, medium or high.
-    Ask the student to confirm the details before calling this.
+
+    Always confirm assignment details with the student before adding.
     """
     return call(
         "add_assignment",
-        title=title, subject=subject, due_date=due_date,
-        priority=priority, description=description,
+        title=title,
+        subject=subject,
+        due_date=due_date,
+        priority=priority,
+        description=description,
     )
 
 
 @mcp.tool()
-def set_assignment_status(assignment_id: int, status: str) -> dict:
-    """Change an assignment's status to pending, in_progress or completed.
-    Use the id from list_assignments or upcoming_deadlines."""
-    return call("set_assignment_status", assignment_id=assignment_id, status=status)
+def set_assignment_status(
+    assignment_id: int,
+    status: str
+) -> dict:
+    """Change an assignment's status.
+
+    status: pending, in_progress or completed.
+    Use an ID returned by list_assignments.
+    """
+    return call(
+        "set_assignment_status",
+        assignment_id=assignment_id,
+        status=status,
+    )
+
+
+@mcp.tool()
+def delete_assignment(assignment_id: int) -> dict:
+    """Delete a student's assignment.
+
+    First use list_assignments to identify the exact assignment.
+    Show the assignment title and ask the student for explicit
+    confirmation BEFORE calling this tool.
+    Never guess an assignment ID.
+    """
+    return call(
+        "delete_assignment",
+        assignment_id=assignment_id,
+    )
+
+
+@mcp.tool()
+def study_summary() -> dict:
+    """Get total, pending, in-progress, completed and overdue
+    assignment counts and completion percentage.
+    """
+    return call("study_summary")
+
+
+@mcp.tool()
+def study_recommendations() -> dict:
+    """Get the top five assignments to work on first.
+
+    Recommendations consider overdue dates, due dates and priority.
+    """
+    return call("study_recommendations")
 
 
 if __name__ == "__main__":
