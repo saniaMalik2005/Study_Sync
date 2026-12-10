@@ -3,7 +3,7 @@ require_once __DIR__ . '/functions.php';
 
 $theme = current_theme();
 
-// Ekhon kon page e achi, menu te sheta highlight korar jonno
+// Current page for active navigation
 $currentPage = basename($_SERVER['SCRIPT_NAME']);
 $navClass = function (string $file) use ($currentPage): string {
     return $currentPage === $file ? 'active' : '';
@@ -34,119 +34,190 @@ if (is_logged_in()) {
 
 <nav class="navbar navbar-expand-lg navbar-dark app-navbar sticky-top">
     <div class="container">
+
         <a class="navbar-brand" href="<?= BASE_URL ?>/index.php">
             <i class="bi bi-journal-check me-2"></i>StudySync
         </a>
-        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse"
-                data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+
+        <button class="navbar-toggler border-0" type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#mainNav"
+                aria-controls="mainNav"
+                aria-expanded="false"
+                aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" id="mainNav">
+
             <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+
                 <li class="nav-item">
-                    <a class="nav-link <?= $navClass('index.php') ?>" href="<?= BASE_URL ?>/index.php">
+                    <a class="nav-link <?= $navClass('index.php') ?>"
+                       href="<?= BASE_URL ?>/index.php">
                         <i class="bi bi-house-door me-1"></i>Home
                     </a>
                 </li>
+
                 <?php if (is_logged_in()): ?>
+
                     <li class="nav-item">
-                        <a class="nav-link <?= $navClass('dashboard.php') ?>" href="<?= BASE_URL ?>/dashboard.php">
+                        <a class="nav-link <?= $navClass('dashboard.php') ?>"
+                           href="<?= BASE_URL ?>/dashboard.php">
                             <i class="bi bi-speedometer2 me-1"></i>Dashboard
                         </a>
                     </li>
+
                     <li class="nav-item">
-                        <a class="nav-link <?= $navClass('assignments.php') ?>" href="<?= BASE_URL ?>/assignments.php">
+                        <a class="nav-link <?= $navClass('assignments.php') ?>"
+                           href="<?= BASE_URL ?>/assignments.php">
                             <i class="bi bi-list-check me-1"></i>Assignments
                         </a>
                     </li>
+
                     <li class="nav-item">
-                        <a class="nav-link <?= $navClass('subjects.php') ?>" href="<?= BASE_URL ?>/subjects.php">
+                        <a class="nav-link <?= $navClass('subjects.php') ?>"
+                           href="<?= BASE_URL ?>/subjects.php">
                             <i class="bi bi-collection me-1"></i>Subjects
                         </a>
                     </li>
+
                     <li class="nav-item">
-                        <a class="nav-link <?= $navClass('study-planner.php') ?>" href="<?= BASE_URL ?>/study-planner.php">
+                        <a class="nav-link <?= $navClass('study-planner.php') ?>"
+                           href="<?= BASE_URL ?>/study-planner.php">
                             <i class="bi bi-calendar-event me-1"></i>Study Planner
                         </a>
                     </li>
-                                                <li>
-                                <a class="dropdown-item" href="<?= BASE_URL ?>/ai-access.php">
-                                    <i class="bi bi-robot me-2"></i>AI access
-                                </a>
-                            </li>
-                                        <li class="nav-item">
-                        <a class="nav-link <?= $navClass('routine.php') ?>" href="<?= BASE_URL ?>/routine.php">
+
+                    <li class="nav-item">
+                        <a class="nav-link <?= $navClass('ai-access.php') ?>"
+                           href="<?= BASE_URL ?>/ai-access.php">
+                            <i class="bi bi-robot me-1"></i>AI Access
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link <?= $navClass('ai-chatbot.php') ?>"
+                           href="<?= BASE_URL ?>/ai-chatbot.php">
+                            <i class="bi bi-chat-dots me-1"></i>AI Chatbot
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link <?= $navClass('routine.php') ?>"
+                           href="<?= BASE_URL ?>/routine.php">
                             <i class="bi bi-check2-square me-1"></i>Routine
                         </a>
                     </li>
-                                        <li class="nav-item">
-                        <a class="nav-link <?= $navClass('focus.php') ?>" href="<?= BASE_URL ?>/focus.php">
+
+                    <li class="nav-item">
+                        <a class="nav-link <?= $navClass('focus.php') ?>"
+                           href="<?= BASE_URL ?>/focus.php">
                             <i class="bi bi-stopwatch me-1"></i>Focus
                         </a>
                     </li>
-                                        <li class="nav-item">
-                        <a class="nav-link <?= $navClass('calendar.php') ?>" href="<?= BASE_URL ?>/calendar.php">
+
+                    <li class="nav-item">
+                        <a class="nav-link <?= $navClass('calendar.php') ?>"
+                           href="<?= BASE_URL ?>/calendar.php">
                             <i class="bi bi-calendar3 me-1"></i>Calendar
                         </a>
                     </li>
+
                     <?php if (is_admin()): ?>
                         <li class="nav-item">
-                            <a class="nav-link <?= $navClass('admin.php') ?>" href="<?= BASE_URL ?>/admin.php">
+                            <a class="nav-link <?= $navClass('admin.php') ?>"
+                               href="<?= BASE_URL ?>/admin.php">
                                 <i class="bi bi-shield-lock me-1"></i>Admin
                             </a>
                         </li>
                     <?php endif; ?>
+
                 <?php endif; ?>
+
             </ul>
 
             <ul class="navbar-nav align-items-lg-center">
+
                 <li class="nav-item d-flex align-items-center me-lg-2 mb-2 mb-lg-0">
-                    <button type="button" id="themeToggle" class="theme-toggle"
-                            aria-label="Switch light or dark mode" title="Switch light or dark mode">
+                    <button type="button"
+                            id="themeToggle"
+                            class="theme-toggle"
+                            aria-label="Switch light or dark mode"
+                            title="Switch light or dark mode">
                         <i class="bi bi-sun-fill theme-icon-dark"></i>
                         <i class="bi bi-moon-stars-fill theme-icon-light"></i>
                     </button>
                 </li>
 
                 <?php if (is_logged_in()): ?>
+
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 <?= $navClass('profile.php') ?>"
-                           href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                           href="#"
+                           role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+
                             <span class="avatar"><?= e($initial) ?></span>
                             <span><?= e($_SESSION['user_name']) ?></span>
                         </a>
+
                         <ul class="dropdown-menu dropdown-menu-end">
+
                             <li>
                                 <a class="dropdown-item" href="<?= BASE_URL ?>/profile.php">
                                     <i class="bi bi-person me-2"></i>Profile
                                 </a>
                             </li>
+
                             <li><hr class="dropdown-divider"></li>
+
                             <li>
-                                <a class="dropdown-item text-danger" href="<?= BASE_URL ?>/logout.php">
+                                <a class="dropdown-item text-danger"
+                                   href="<?= BASE_URL ?>/logout.php">
                                     <i class="bi bi-box-arrow-right me-2"></i>Logout
                                 </a>
                             </li>
+
                         </ul>
                     </li>
+
                 <?php else: ?>
+
                     <li class="nav-item">
-                        <a class="nav-link <?= $navClass('login.php') ?>" href="<?= BASE_URL ?>/login.php">Login</a>
+                        <a class="nav-link <?= $navClass('login.php') ?>"
+                           href="<?= BASE_URL ?>/login.php">
+                            Login
+                        </a>
                     </li>
+
                     <li class="nav-item ms-lg-2">
-                        <a class="btn btn-light btn-sm px-3 fw-semibold" href="<?= BASE_URL ?>/signup.php">Sign Up</a>
+                        <a class="btn btn-light btn-sm px-3 fw-semibold"
+                           href="<?= BASE_URL ?>/signup.php">
+                            Sign Up
+                        </a>
                     </li>
+
                 <?php endif; ?>
+
             </ul>
         </div>
     </div>
 </nav>
 
 <main class="container py-4 py-md-5 flex-grow-1">
+
 <?php if ($flash = get_flash()): ?>
-    <div class="alert alert-<?= e($flash['type']) ?> alert-dismissible fade show shadow-sm" role="alert">
+    <div class="alert alert-<?= e($flash['type']) ?> alert-dismissible fade show shadow-sm"
+         role="alert">
+
         <?= e($flash['message']) ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close">
+        </button>
     </div>
 <?php endif; ?>
