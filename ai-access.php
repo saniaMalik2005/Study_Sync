@@ -7,11 +7,10 @@ require_login();
 $userId = (int)$_SESSION['user_id'];
 $model  = new ApiToken();
 
-// Notun token ekbar-i dekhano hoy: dekhar sathe sathe muche felo
 $newToken = $_SESSION['new_api_token'] ?? null;
 unset($_SESSION['new_api_token']);
 
-// ---------- Form submit ----------
+// Form submit
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!verify_csrf()) {
@@ -52,8 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('ai-access.php');
 }
 
-// ---------- Data ane ----------
-$tokens    = [];
+// Load tokens
+$tokens = [];
 $loadError = false;
 
 try {
@@ -63,132 +62,390 @@ try {
     $loadError = true;
 }
 
-// Claude Desktop er config (notun token thakle tar sathe bhore deya hoy)
+// Claude Desktop config
 $serverPath = __DIR__ . DIRECTORY_SEPARATOR . 'mcp-server' . DIRECTORY_SEPARATOR . 'studysync_server.py';
+
 $config = [
     'mcpServers' => [
         'studysync' => [
             'command' => 'python',
-            'args'    => [$serverPath],
-            'env'     => [
-                'STUDYSYNC_URL'   => 'http://127.0.0.1' . BASE_URL,
+            'args' => [$serverPath],
+            'env' => [
+                'STUDYSYNC_URL' => 'http://127.0.0.1' . BASE_URL,
                 'STUDYSYNC_TOKEN' => $newToken ?? 'PASTE_YOUR_TOKEN_HERE',
             ],
         ],
     ],
 ];
+
 $configJson = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
 
-$pageTitle = 'AI access';
+$pageTitle = 'AI Access';
+$pageCss = 'ai-access.css';
+
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<div class="mb-4">
-    <h2 class="mb-0">AI access</h2>
-    <p class="text-muted mb-0">Let an AI app such as Claude Desktop read and update your StudySync data through MCP.</p>
-</div>
+<div class="ai-access-page">
 
-<?php if ($loadError): ?>
-    <div class="alert alert-warning">Could not load your tokens. Please try again.</div>
-<?php endif; ?>
+    <!-- Hero -->
+    <section class="ai-access-hero">
+        <div class="ai-hero-content">
+            <div class="ai-hero-eyebrow">
+                <span></span>
+                STUDYSYNC INTEGRATION
+            </div>
 
-<?php if ($newToken !== null): ?>
-    <div class="card mb-4 border border-success">
-        <div class="card-body p-4">
-            <h5 class="card-title"><i class="bi bi-key-fill me-1"></i>Your new token</h5>
-            <p class="text-muted small">
-                Copy it now. For safety only a hash is stored, so it cannot be shown again.
-                Treat it like a password.
+            <h1>Your study data.<br><span>AI-powered.</span></h1>
+
+            <p>
+                Connect your favorite AI assistant to StudySync.
+                Let it help you manage assignments, subjects and deadlines securely.
             </p>
-            <input type="text" class="form-control mb-3" value="<?= e($newToken) ?>" readonly onclick="this.select()"
-                   aria-label="New API token">
 
-            <h6>Claude Desktop config (already filled in)</h6>
-            <pre class="p-3 rounded border small mb-0" style="white-space: pre-wrap;"><?= e($configJson) ?></pre>
-        </div>
-    </div>
-<?php endif; ?>
-
-<div class="row g-4">
-
-    <div class="col-lg-5">
-        <div class="card h-100">
-            <div class="card-body p-4">
-                <h5 class="card-title mb-3">Create a token</h5>
-
-                <form method="POST" action="<?= BASE_URL ?>/ai-access.php">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="create">
-
-                    <div class="mb-3">
-                        <label for="tokenName" class="form-label">Name</label>
-                        <input type="text" class="form-control" id="tokenName" name="name" maxlength="60"
-                               placeholder="e.g. Claude Desktop" required>
-                    </div>
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-plus-lg me-1"></i>Create token
-                    </button>
-                </form>
-
-                <hr>
-                <h6>What the AI can and cannot do</h6>
-                <ul class="small text-muted mb-0">
-                    <li>Can: read your subjects, assignments and deadlines</li>
-                    <li>Can: see crunch-week alerts, add an assignment, change a status</li>
-                    <li>Cannot: delete anything, see other users, or open admin pages</li>
-                    <li>Your AI app asks for your approval before it runs each tool</li>
-                </ul>
+            <div class="ai-hero-tags">
+                <span>✦ MCP Integration</span>
+                <span>♧ Secure Access</span>
             </div>
+        </div>
+
+        <div class="ai-hero-art" aria-hidden="true">
+            <div class="ai-orbit ai-orbit-one"></div>
+            <div class="ai-orbit ai-orbit-two"></div>
+
+            <div class="ai-core">
+                <div class="ai-core-inner">✦</div>
+            </div>
+
+            <div class="ai-node ai-node-one">AI</div>
+            <div class="ai-node ai-node-two">↗</div>
+            <div class="ai-node ai-node-three">⌘</div>
+        </div>
+    </section>
+
+    <!-- Intro -->
+    <div class="ai-section-intro">
+        <div>
+            <span class="ai-section-kicker">CONNECTION CENTER</span>
+            <h2>Manage your AI access</h2>
+            <p>Create and manage secure tokens for your connected applications.</p>
+        </div>
+        <div class="ai-status-pill">
+            <span></span> Protected access
         </div>
     </div>
 
-    <div class="col-lg-7">
-        <div class="card h-100">
-            <div class="card-body p-4">
-                <h5 class="card-title mb-3">Your tokens (<?= count($tokens) ?> of <?= (int)ApiToken::MAX_PER_USER ?>)</h5>
+    <?php if ($loadError): ?>
+        <div class="ai-alert ai-alert-warning">
+            <span>!</span>
+            Could not load your tokens. Please try again.
+        </div>
+    <?php endif; ?>
 
-                <?php if (empty($tokens)): ?>
-                    <p class="text-muted mb-0">No tokens yet.</p>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="table align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Name</th>
-                                    <th>Ends with</th>
-                                    <th>Created</th>
-                                    <th>Last used</th>
-                                    <th class="text-end"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($tokens as $t): ?>
-                                    <tr>
-                                        <td class="fw-semibold"><?= e($t['name']) ?></td>
-                                        <td><code>...<?= e($t['token_hint']) ?></code></td>
-                                        <td class="text-nowrap"><?= e(date('d M Y', strtotime($t['created_at']))) ?></td>
-                                        <td class="text-nowrap">
-                                            <?= $t['last_used_at'] ? e(date('d M, g:i A', strtotime($t['last_used_at']))) : 'Never' ?>
-                                        </td>
-                                        <td class="text-end">
-                                            <form method="POST" action="<?= BASE_URL ?>/ai-access.php"
-                                                  onsubmit="return confirm('Revoke this token? Apps using it will stop working.');">
-                                                <?= csrf_field() ?>
-                                                <input type="hidden" name="action" value="revoke">
-                                                <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
+    <!-- Newly created token -->
+    <?php if ($newToken !== null): ?>
+        <section class="ai-new-token-card">
+            <div class="ai-new-token-heading">
+                <div class="ai-success-icon">✓</div>
+                <div>
+                    <span class="ai-section-kicker">TOKEN CREATED</span>
+                    <h2>Your new access token is ready!</h2>
+                    <p>Copy and save it now. It will not be shown again.</p>
+                </div>
             </div>
+
+            <div class="ai-token-warning">
+                <span>⚠</span>
+                Treat this token like a password. Never share it publicly.
+            </div>
+
+            <label class="ai-field-label" for="newApiToken">Your secret token</label>
+
+            <div class="ai-copy-field">
+                <input
+                    type="text"
+                    id="newApiToken"
+                    value="<?= e($newToken) ?>"
+                    readonly
+                    autocomplete="off"
+                    aria-label="New API token"
+                >
+                <button type="button" class="ai-copy-btn" onclick="copyField('newApiToken', this)">
+                    <span>▣</span> Copy token
+                </button>
+            </div>
+
+            <div class="ai-config-heading">
+                <div>
+                    <h3>Claude Desktop configuration</h3>
+                    <p>Your new token is already included below.</p>
+                </div>
+                <button
+                    type="button"
+                    class="ai-copy-config-btn"
+                    onclick="copyText('<?= e(base64_encode($configJson)) ?>', this)"
+                >
+                    ▣ Copy config
+                </button>
+            </div>
+
+            <pre class="ai-config-code"><?= e($configJson) ?></pre>
+
+            <div class="ai-config-note">
+                <span>i</span>
+                Add this configuration to your Claude Desktop configuration file.
+            </div>
+        </section>
+    <?php endif; ?>
+
+    <!-- Main cards -->
+    <div class="ai-access-grid">
+
+        <!-- Create token -->
+        <section class="ai-access-card ai-create-card">
+            <div class="ai-card-heading">
+                <div class="ai-card-icon purple">✦</div>
+                <div>
+                    <span class="ai-section-kicker">NEW CONNECTION</span>
+                    <h2>Create a token</h2>
+                    <p>Give an application permission to connect.</p>
+                </div>
+            </div>
+
+            <form method="POST" action="<?= BASE_URL ?>/ai-access.php">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="create">
+
+                <div class="ai-form-field">
+                    <label for="tokenName">Application name</label>
+                    <input
+                        type="text"
+                        id="tokenName"
+                        name="name"
+                        maxlength="60"
+                        placeholder="e.g. Claude Desktop"
+                        required
+                    >
+                    <small>Choose a name so you can recognize this connection later.</small>
+                </div>
+
+                <button type="submit" class="ai-create-btn">
+                    <span>＋</span> Create access token <span class="ai-btn-arrow">→</span>
+                </button>
+            </form>
+
+            <div class="ai-limit-info">
+                <div class="ai-limit-icon">♧</div>
+                <div>
+                    <strong>Token limit</strong>
+                    <p>You can create up to <?= (int)ApiToken::MAX_PER_USER ?> tokens. Revoke an old one if you reach the limit.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Permissions -->
+        <section class="ai-access-card ai-permissions-card">
+            <div class="ai-card-heading">
+                <div class="ai-card-icon cyan">⌘</div>
+                <div>
+                    <span class="ai-section-kicker">ACCESS PERMISSIONS</span>
+                    <h2>What AI can do</h2>
+                    <p>Understand what connected apps are allowed to access.</p>
+                </div>
+            </div>
+
+            <div class="ai-permission-list">
+                <div class="ai-permission-item">
+                    <span class="permission-check">✓</span>
+                    <div>
+                        <strong>Read your study data</strong>
+                        <p>View subjects, assignments and deadlines.</p>
+                    </div>
+                </div>
+
+                <div class="ai-permission-item">
+                    <span class="permission-check">✓</span>
+                    <div>
+                        <strong>Help manage assignments</strong>
+                        <p>Add assignments and change their status.</p>
+                    </div>
+                </div>
+
+                <div class="ai-permission-item">
+                    <span class="permission-check">✓</span>
+                    <div>
+                        <strong>Check study alerts</strong>
+                        <p>See crunch-week alerts and study summaries.</p>
+                    </div>
+                </div>
+
+                <div class="ai-permission-item denied">
+                    <span class="permission-cross">×</span>
+                    <div>
+                        <strong>No destructive access</strong>
+                        <p>Cannot delete your data or access other users' accounts and admin pages.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ai-approval-note">
+                <span>ⓘ</span>
+                Your AI app asks for your approval before it runs each tool.
+            </div>
+        </section>
+    </div>
+
+    <!-- Token management -->
+    <section class="ai-access-card ai-token-list-card">
+        <div class="ai-token-list-heading">
+            <div class="ai-card-heading">
+                <div class="ai-card-icon pink">⌑</div>
+                <div>
+                    <span class="ai-section-kicker">YOUR CONNECTIONS</span>
+                    <h2>Active tokens</h2>
+                    <p>Review your connected applications and revoke access whenever needed.</p>
+                </div>
+            </div>
+
+            <div class="ai-token-count">
+                <strong><?= count($tokens) ?></strong>
+                <span>of <?= (int)ApiToken::MAX_PER_USER ?> tokens</span>
+            </div>
+        </div>
+
+        <?php if (empty($tokens)): ?>
+            <div class="ai-empty-state">
+                <div class="ai-empty-icon">⌘</div>
+                <h3>No connections yet</h3>
+                <p>Your created API tokens will appear here.</p>
+            </div>
+        <?php else: ?>
+            <div class="ai-token-table-wrap">
+                <table class="ai-token-table">
+                    <thead>
+                        <tr>
+                            <th>APPLICATION</th>
+                            <th>TOKEN ENDING</th>
+                            <th>CREATED</th>
+                            <th>LAST USED</th>
+                            <th class="ai-action-column">ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($tokens as $t): ?>
+                            <tr>
+                                <td>
+                                    <div class="ai-app-name">
+                                        <span class="ai-app-icon">✦</span>
+                                        <strong><?= e($t['name']) ?></strong>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <code class="ai-token-hint">••••<?= e($t['token_hint']) ?></code>
+                                </td>
+
+                                <td class="ai-date-cell">
+                                    <?= e(date('d M Y', strtotime($t['created_at']))) ?>
+                                </td>
+
+                                <td class="ai-date-cell">
+                                    <?php if ($t['last_used_at']): ?>
+                                        <?= e(date('d M, g:i A', strtotime($t['last_used_at']))) ?>
+                                    <?php else: ?>
+                                        <span class="ai-never-used">Never used</span>
+                                    <?php endif; ?>
+                                </td>
+
+                                <td class="ai-action-column">
+                                    <form
+                                        method="POST"
+                                        action="<?= BASE_URL ?>/ai-access.php"
+                                        onsubmit="return confirm('Revoke this token? Apps using it will stop working.');"
+                                    >
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="revoke">
+                                        <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
+
+                                        <button type="submit" class="ai-revoke-btn">
+                                            Revoke
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <!-- Security footer -->
+    <div class="ai-security-footer">
+        <div class="ai-security-symbol">♧</div>
+        <div>
+            <strong>Your data deserves protection.</strong>
+            <p>Tokens are stored securely as hashes. You can revoke a token at any time to stop its access.</p>
         </div>
     </div>
 
 </div>
+
+<script>
+function copyField(id, button) {
+    const field = document.getElementById(id);
+
+    if (!field) return;
+
+    field.select();
+    field.setSelectionRange(0, 99999);
+
+    const fallback = document.execCommand('copy');
+
+    if (fallback) {
+        showCopied(button, '✓ Copied!');
+    }
+}
+
+function copyText(encodedText, button) {
+    const text = atob(encodedText);
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () {
+            showCopied(button, '✓ Copied!');
+        }).catch(function () {
+            fallbackCopy(text, button);
+        });
+    } else {
+        fallbackCopy(text, button);
+    }
+}
+
+function fallbackCopy(text, button) {
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+
+    document.body.appendChild(field);
+    field.select();
+
+    const copied = document.execCommand('copy');
+    document.body.removeChild(field);
+
+    if (copied) {
+        showCopied(button, '✓ Copied!');
+    }
+}
+
+function showCopied(button, message) {
+    const original = button.innerHTML;
+    button.innerHTML = message;
+
+    setTimeout(function () {
+        button.innerHTML = original;
+    }, 1800);
+}
+</script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
