@@ -1,3 +1,4 @@
+
 <?php
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/classes/Subject.php';
@@ -8,11 +9,11 @@ $subjectModel = new Subject();
 $userId = (int)$_SESSION['user_id'];
 
 $errors = [];
-$editId = null;          // null mane "notun subject" mode
+$editId = null;
 $formName = '';
 $formDescription = '';
 
-// ---------- Edit mode: ?edit=5 ----------
+// Edit mode
 if (isset($_GET['edit'])) {
     try {
         $editSubject = $subjectModel->findForUser((int)$_GET['edit'], $userId);
@@ -31,9 +32,8 @@ if (isset($_GET['edit'])) {
     }
 }
 
-// ---------- Form submit ----------
+// Form submit
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
     if (!verify_csrf()) {
         set_flash('danger', 'Invalid form submission. Please try again.');
         redirect('subjects.php');
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $action = $_POST['action'] ?? '';
 
-    // ----- Delete -----
+    // Delete
     if ($action === 'delete') {
         $id = (int)($_POST['id'] ?? 0);
 
@@ -55,17 +55,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } catch (PDOException $ex) {
             error_log($ex->getMessage());
-            // 23000 = foreign key rule ta database e atke diyeche
+
             if ($ex->getCode() === '23000') {
                 set_flash('warning', 'This subject is still in use, so it cannot be deleted.');
             } else {
                 set_flash('danger', 'Something went wrong, try again.');
             }
         }
+
         redirect('subjects.php');
     }
 
-    // ----- Create / Update -----
+    // Create / Update
     if ($action === 'create' || $action === 'update') {
         $formName = trim($_POST['subject_name'] ?? '');
         $formDescription = trim($_POST['description'] ?? '');
@@ -94,6 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         set_flash('warning', 'Subject not found.');
                     }
                 }
+
                 redirect('subjects.php');
             } catch (PDOException $ex) {
                 error_log($ex->getMessage());
@@ -103,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ---------- List ----------
+// Load subjects
 try {
     $subjects = $subjectModel->getAllByUser($userId);
 } catch (PDOException $ex) {
@@ -113,21 +115,61 @@ try {
 }
 
 $pageTitle = 'Subjects';
+$pageCss = 'subjects.css';
+
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<h2 class="mb-4">My Subjects</h2>
+<div class="subjects-page">
 
-<div class="row g-4">
+    <!-- Hero -->
+    <section class="subjects-hero">
+        <div class="subjects-hero-content">
+            <div class="subjects-eyebrow">
+                <i class="bi bi-stars"></i>
+                YOUR PERSONAL LEARNING SPACE
+            </div>
 
-    <!-- Form -->
-    <div class="col-lg-4">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h5 class="card-title mb-3"><?= $editId ? 'Edit Subject' : 'Add Subject' ?></h5>
+            <h1>Subject Library</h1>
+
+            <p>
+                Organize your learning journey. Keep all your subjects
+                in one beautiful, organized place.
+            </p>
+
+            <div class="subjects-hero-meta">
+                <span><i class="bi bi-book-half"></i>
+                    <?= count($subjects) ?> <?= count($subjects) === 1 ? 'Subject' : 'Subjects' ?> in your library
+                </span>
+                <span><i class="bi bi-check-circle"></i> Keep learning, keep growing</span>
+            </div>
+        </div>
+
+        <div class="subjects-hero-decoration">
+            <i class="bi bi-journal-bookmark-fill"></i>
+        </div>
+    </section>
+
+    <!-- Main content -->
+    <div class="row g-4">
+
+        <!-- Form -->
+        <div class="col-lg-4">
+            <div class="subjects-form-card">
+
+                <div class="subjects-card-heading">
+                    <div class="subjects-heading-icon">
+                        <i class="bi bi-<?= $editId ? 'pencil-square' : 'plus-lg' ?>"></i>
+                    </div>
+
+                    <div>
+                        <h2><?= $editId ? 'Edit Subject' : 'Add New Subject' ?></h2>
+                        <p><?= $editId ? 'Update your subject details.' : 'Create a new learning space.' ?></p>
+                    </div>
+                </div>
 
                 <?php if (!empty($errors)): ?>
-                    <div class="alert alert-danger">
+                    <div class="alert alert-danger subjects-error-alert">
                         <ul class="mb-0">
                             <?php foreach ($errors as $error): ?>
                                 <li><?= e($error) ?></li>
@@ -136,80 +178,190 @@ require_once __DIR__ . '/includes/header.php';
                     </div>
                 <?php endif; ?>
 
-                <form id="subjectForm" method="POST" action="<?= BASE_URL ?>/subjects.php" novalidate>
+                <form id="subjectForm" method="POST"
+                      action="<?= BASE_URL ?>/subjects.php" novalidate>
+
                     <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="<?= $editId ? 'update' : 'create' ?>">
+
+                    <input type="hidden" name="action"
+                           value="<?= $editId ? 'update' : 'create' ?>">
+
                     <?php if ($editId): ?>
                         <input type="hidden" name="id" value="<?= (int)$editId ?>">
                     <?php endif; ?>
 
-                    <div class="mb-3">
-                        <label for="subject_name" class="form-label">Subject Name</label>
-                        <input type="text" class="form-control" id="subject_name" name="subject_name"
-                               value="<?= e($formName) ?>" maxlength="100" required>
-                        <div class="invalid-feedback">Subject name cannot be empty.</div>
+                    <div class="mb-4">
+                        <label for="subject_name" class="form-label">
+                            Subject Name <span class="subjects-required">*</span>
+                        </label>
+
+                        <div class="subjects-field-icon">
+                            <i class="bi bi-book"></i>
+                            <input type="text" class="form-control"
+                                   id="subject_name" name="subject_name"
+                                   value="<?= e($formName) ?>"
+                                   maxlength="100" required
+                                   placeholder="e.g. Mathematics">
+                        </div>
+
+                        <div class="invalid-feedback">
+                            Subject name cannot be empty.
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="description" class="form-label">Description (optional)</label>
-                        <textarea class="form-control" id="description" name="description"
-                                  rows="3" maxlength="1000"><?= e($formDescription) ?></textarea>
+                    <div class="mb-4">
+                        <label for="description" class="form-label">
+                            Description <span class="subjects-optional">OPTIONAL</span>
+                        </label>
+
+                        <textarea class="form-control"
+                                  id="description" name="description"
+                                  rows="5" maxlength="1000"
+                                  placeholder="What will you learn in this subject?"><?= e($formDescription) ?></textarea>
+
+                        <div class="subjects-helper-text">
+                            A short note to help you remember this subject.
+                        </div>
                     </div>
 
-                    <button type="submit" class="btn btn-primary">
-                        <?= $editId ? 'Update' : 'Add Subject' ?>
-                    </button>
-                    <?php if ($editId): ?>
-                        <a href="<?= BASE_URL ?>/subjects.php" class="btn btn-outline-secondary">Cancel</a>
-                    <?php endif; ?>
+                    <div class="subjects-form-actions">
+                        <button type="submit" class="subjects-submit-btn">
+                            <i class="bi bi-<?= $editId ? 'check2-circle' : 'plus-circle' ?>"></i>
+                            <?= $editId ? 'Save Changes' : 'Create Subject' ?>
+                        </button>
+
+                        <?php if ($editId): ?>
+                            <a href="<?= BASE_URL ?>/subjects.php" class="subjects-cancel-btn">
+                                Cancel
+                            </a>
+                        <?php endif; ?>
+                    </div>
                 </form>
+
+                <div class="subjects-form-tip">
+                    <i class="bi bi-lightbulb"></i>
+                    <span>Tip: Use clear subject names to keep your study plan organized.</span>
+                </div>
             </div>
         </div>
-    </div>
 
-    <!-- List -->
-    <div class="col-lg-8">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <?php if (empty($subjects)): ?>
-                    <p class="text-muted mb-0">No subjects yet. Add your first subject using the form.</p>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="table align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Name</th>
-                                    <th>Description</th>
-                                    <th class="text-end">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($subjects as $subject): ?>
-                                    <tr>
-                                        <td class="fw-semibold"><?= e($subject['subject_name']) ?></td>
-                                        <td class="text-muted"><?= e($subject['description'] ?? '') ?></td>
-                                        <td class="text-end text-nowrap">
-                                            <a href="<?= BASE_URL ?>/subjects.php?edit=<?= (int)$subject['id'] ?>"
-                                               class="btn btn-sm btn-outline-primary">Edit</a>
+        <!-- Subject library -->
+        <div class="col-lg-8">
+            <div class="subjects-library-card">
 
-                                            <form method="POST" action="<?= BASE_URL ?>/subjects.php"
-                                                  class="d-inline delete-form">
-                                                <?= csrf_field() ?>
-                                                <input type="hidden" name="action" value="delete">
-                                                <input type="hidden" name="id" value="<?= (int)$subject['id'] ?>">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
+                <div class="subjects-library-heading">
+                    <div>
+                        <div class="subjects-library-title">
+                            <div class="subjects-heading-icon">
+                                <i class="bi bi-collection"></i>
+                            </div>
+                            <div>
+                                <h2>My Learning Collection</h2>
+                                <p>All your subjects, gathered in one place.</p>
+                            </div>
+                        </div>
                     </div>
+
+                    <span class="subjects-count">
+                        <?= count($subjects) ?> TOTAL
+                    </span>
+                </div>
+
+                <?php if (empty($subjects)): ?>
+
+                    <div class="subjects-empty-state">
+                        <div class="subjects-empty-icon">
+                            <i class="bi bi-journal-plus"></i>
+                        </div>
+
+                        <h3>Your library is waiting!</h3>
+
+                        <p>
+                            You haven't added any subjects yet.
+                            Create your first subject using the form.
+                        </p>
+                    </div>
+
+                <?php else: ?>
+
+                    <div class="subjects-grid">
+                        <?php
+                        $subjectColors = [
+                            'violet', 'cyan', 'pink', 'amber',
+                            'blue', 'green', 'rose', 'indigo'
+                        ];
+                        ?>
+
+                        <?php foreach ($subjects as $index => $subject): ?>
+                            <?php
+                            $color = $subjectColors[$index % count($subjectColors)];
+                            $subjectName = (string)$subject['subject_name'];
+                            $initial = mb_strtoupper(mb_substr($subjectName, 0, 1));
+                            ?>
+
+                            <article class="subject-item-card">
+                                <div class="subject-item-top">
+                                    <div class="subject-avatar <?= e($color) ?>">
+                                        <?= e($initial) ?>
+                                    </div>
+
+                                    <span class="subject-number">
+                                        <?= str_pad((string)($index + 1), 2, '0', STR_PAD_LEFT) ?>
+                                    </span>
+                                </div>
+
+                                <h3><?= e($subjectName) ?></h3>
+
+                                <p class="subject-description">
+                                    <?php if (!empty($subject['description'])): ?>
+                                        <?= e($subject['description']) ?>
+                                    <?php else: ?>
+                                        <span>No description added yet.</span>
+                                    <?php endif; ?>
+                                </p>
+
+                                <div class="subject-item-footer">
+                                    <span class="subject-label">
+                                        <i class="bi bi-bookmark-check"></i>
+                                        Learning subject
+                                    </span>
+
+                                    <div class="subject-actions">
+                                        <a href="<?= BASE_URL ?>/subjects.php?edit=<?= (int)$subject['id'] ?>"
+                                           class="subject-edit-btn"
+                                           title="Edit subject"
+                                           aria-label="Edit <?= e($subjectName) ?>">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+
+                                        <form method="POST"
+                                              action="<?= BASE_URL ?>/subjects.php"
+                                              class="d-inline delete-form">
+                                            <?= csrf_field() ?>
+
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="id"
+                                                   value="<?= (int)$subject['id'] ?>">
+
+                                            <button type="submit"
+                                                    class="subject-delete-btn"
+                                                    title="Delete subject"
+                                                    aria-label="Delete <?= e($subjectName) ?>">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+
                 <?php endif; ?>
+
             </div>
         </div>
-    </div>
 
+    </div>
 </div>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
