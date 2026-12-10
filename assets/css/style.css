@@ -536,3 +536,268 @@ tr.row-busy {
         transition: none;
     }
 }
+
+
+/* ==========================================
+   StudySync - Dashboard UI Refresh
+   ========================================== */
+
+/* Dashboard cards */
+body .card {
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    transition: transform .22s ease, box-shadow .22s ease,
+                border-color .22s ease;
+}
+
+body .card:hover {
+    box-shadow: 0 12px 30px rgba(79, 70, 229, .09);
+}
+
+body .card .card-body {
+    padding: 1.35rem;
+}
+
+body .card-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -.2px;
+    margin-bottom: 1.1rem;
+}
+
+/* Welcome heading */
+h2.mb-0 {
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+/* Dashboard statistics */
+.stat-number {
+    font-size: 2.15rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-top: 4px;
+}
+
+.stat-icon {
+    width: 54px;
+    height: 54px;
+    min-width: 54px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+}
+
+/* Progress bar */
+.progress {
+    height: 12px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--surface-2);
+}
+
+.progress-bar {
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    transition: width .5s ease;
+}
+
+/* Charts */
+.chart-box {
+    height: 290px;
+    padding: 8px 0;
+}
+
+/* Dashboard lists */
+.list-group-item {
+    background: transparent;
+    color: var(--text);
+    border-color: var(--border);
+    padding-top: 13px;
+    padding-bottom: 13px;
+}
+
+.list-group-item a {
+    color: var(--brand);
+}
+
+.list-group-item a:hover {
+    text-decoration: underline !important;
+}
+
+/* Buttons */
+body .btn {
+    border-radius: 10px;
+    font-weight: 600;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+body .btn:hover {
+    transform: translateY(-1px);
+}
+
+body .btn-primary {
+    box-shadow: 0 4px 12px rgba(79, 70, 229, .18);
+}
+
+/* Alerts */
+body .alert {
+    border-radius: 14px;
+}
+
+/* Dark theme refinements */
+[data-bs-theme="dark"] body .card {
+    background: var(--surface);
+    border-color: var(--border);
+}
+
+[data-bs-theme="dark"] .list-group-item {
+    background: transparent;
+    color: var(--text);
+}
+
+/* Mobile dashboard */
+@media (max-width: 575.98px) {
+    body .card .card-body {
+        padding: 1rem;
+    }
+
+    .stat-number {
+        font-size: 1.7rem;
+    }
+
+    .stat-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        font-size: 1.2rem;
+    }
+
+    .chart-box {
+        height: 250px;
+    }
+
+    h2.mb-0 {
+        font-size: 1.45rem;
+    }
+}
+
+
+
+/* ===== StudySync Premium Dark Theme Fix ===== */
+
+[data-bs-theme="dark"] body {
+    background-color: #080d1b !important;
+    background-image:
+        radial-gradient(ellipse at 10% 0%, rgba(109, 80, 255, .13), transparent 38%),
+        radial-gradient(ellipse at 90% 15%, rgba(0, 210, 190, .08), transparent 35%) !important;
+}
+
+[data-bs-theme="dark"] body .card {
+    background: linear-gradient(145deg, #182139, #11192c) !important;
+    border: 1px solid rgba(145, 130, 255, .20) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,.22) !important;
+    transition: all .25s ease;
+}
+
+[data-bs-theme="dark"] body .card:hover {
+    border-color: rgba(145, 130, 255, .55) !important;
+    box-shadow: 0 12px 34px rgba(100,80,220,.16) !important;
+    transform: translateY(-3px);
+}
+
+[data-bs-theme="dark"] body .card-body {
+    color: #e8ecff;
+}
+
+[data-bs-theme="dark"] body h2 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: #ffffff;
+}
+
+[data-bs-theme="dark"] body .stat-number {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #b7a8ff;
+    letter-spacing: -1px;
+}
+
+[data-bs-theme="dark"] body .stat-icon {
+    border-radius: 17px;
+    box-shadow: 0 0 24px rgba(139,125,255,.18);
+}
+
+[data-bs-theme="dark"] body .progress {
+    height: 11px;
+    border-radius: 20px;
+    background: #29334e;
+}
+
+[data-bs-theme="dark"] body .progress-bar {
+    background: linear-gradient(90deg, #7865ff, #36d9c5);
+    border-radius: 20px;
+}
+
+[data-bs-theme="dark"] body .chart-box {
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(7,12,27,.38);
+}
+
+[data-bs-theme="dark"] body .list-group-item {
+    background: rgba(255,255,255,.025);
+    border-color: rgba(255,255,255,.08);
+    color: #e8ecff;
+}
+
+[data-bs-theme="dark"] body .btn-primary {
+    background: linear-gradient(110deg, #6655ed, #9275ff);
+    border: none;
+    box-shadow: 0 5px 18px rgba(102,85,237,.28);
+}
+
+[data-bs-theme="dark"] body .btn-primary:hover {
+    filter: brightness(1.15);
+}
+
+[data-bs-theme="dark"] body .alert {
+    border-radius: 16px;
+}
+
+@media (max-width: 576px) {
+    [data-bs-theme="dark"] body .stat-number {
+        font-size: 1.8rem;
+    }
+}
+
+/* Navbar Profile Image */
+.navbar-profile-image {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    display: block;
+}
+
+/* Navbar Profile Image */
+.navbar-profile-image {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    display: block;
+}

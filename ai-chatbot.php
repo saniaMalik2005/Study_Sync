@@ -305,266 +305,206 @@ $pageTitle = 'AI Chatbot';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<style>
-.chatbot-wrapper {
-    max-width: 900px;
-    margin: 35px auto;
-    padding: 0 15px;
-}
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/chatbot.css?v=<?= filemtime(__DIR__ . '/assets/css/chatbot.css') ?>">
 
-.chatbot-card {
-    background: var(--card-bg, #ffffff);
-    border-radius: 18px;
-    overflow: hidden;
-    box-shadow: 0 8px 30px rgba(0,0,0,0.08);
-    border: 1px solid #e5e7eb;
-}
+<div class="chatbot-page">
 
-.chatbot-heading {
-    background: linear-gradient(135deg, #4f46e5, #7c3aed);
-    color: white;
-    padding: 22px 25px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.chatbot-heading h2 {
-    margin: 0;
-    font-size: 22px;
-}
-
-.chatbot-heading p {
-    margin: 5px 0 0;
-    font-size: 13px;
-    opacity: 0.9;
-}
-
-.chatbot-status {
-    font-size: 12px;
-    background: rgba(255,255,255,0.18);
-    padding: 7px 12px;
-    border-radius: 30px;
-}
-
-.chatbot-messages {
-    height: 440px;
-    overflow-y: auto;
-    padding: 22px;
-    background: #f8fafc;
-}
-
-.chat-message {
-    display: flex;
-    margin-bottom: 18px;
-}
-
-.chat-message.user {
-    justify-content: flex-end;
-}
-
-.chat-bubble {
-    max-width: 80%;
-    padding: 13px 17px;
-    border-radius: 15px;
-    font-size: 14px;
-    line-height: 1.7;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.chat-message.bot .chat-bubble {
-    background: white;
-    color: #1f2937;
-    border: 1px solid #e5e7eb;
-    border-top-left-radius: 4px;
-}
-
-.chat-message.user .chat-bubble {
-    background: #4f46e5;
-    color: white;
-    border-top-right-radius: 4px;
-}
-
-.chatbot-input-area {
-    display: flex;
-    gap: 10px;
-    padding: 18px;
-    background: white;
-    border-top: 1px solid #e5e7eb;
-}
-
-.chatbot-input-area input {
-    flex: 1;
-    min-width: 0;
-    border: 1px solid #d1d5db;
-    border-radius: 30px;
-    padding: 12px 18px;
-    outline: none;
-}
-
-.chatbot-input-area input:focus {
-    border-color: #4f46e5;
-    box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
-}
-
-.chatbot-send {
-    border: none;
-    background: #4f46e5;
-    color: white;
-    border-radius: 30px;
-    padding: 11px 23px;
-    cursor: pointer;
-}
-
-.chatbot-send:hover {
-    background: #4338ca;
-}
-
-.chatbot-send:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.chatbot-tools {
-    padding: 12px 18px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.chatbot-tools small {
-    color: #6b7280;
-}
-
-.chatbot-clear {
-    color: #dc2626;
-    text-decoration: none;
-    font-size: 13px;
-}
-
-.chatbot-clear:hover {
-    text-decoration: underline;
-}
-
-.chatbot-suggestions {
-    padding: 0 18px 16px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.chatbot-suggestions button {
-    border: 1px solid #c7d2fe;
-    color: #4338ca;
-    background: #eef2ff;
-    padding: 7px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.chatbot-suggestions button:hover {
-    background: #e0e7ff;
-}
-
-@media(max-width: 600px) {
-    .chatbot-wrapper {
-        margin: 20px auto;
-    }
-
-    .chatbot-messages {
-        height: 55vh;
-        padding: 15px;
-    }
-
-    .chat-bubble {
-        max-width: 90%;
-    }
-
-    .chatbot-heading h2 {
-        font-size: 19px;
-    }
-
-    .chatbot-input-area {
-        padding: 12px;
-    }
-
-    .chatbot-send {
-        padding: 10px 16px;
-    }
-}
-</style>
-
-<div class="chatbot-wrapper">
-
-    <div class="chatbot-card">
-
-        <div class="chatbot-heading">
-            <div>
-                <h2>StudySync AI Assistant</h2>
-                <p>Your personal study companion</p>
-            </div>
-            <span class="chatbot-status">Online</span>
+    <div class="chatbot-topline">
+        <div>
+            <span class="chatbot-eyebrow">STUDYSYNC INTELLIGENCE</span>
+            <h1>Your AI Study Assistant</h1>
+            <p>Your personal space to plan, organize and stay ahead.</p>
         </div>
 
-        <div class="chatbot-messages" id="chatMessages">
+        <a href="<?= BASE_URL ?>/ai-chatbot.php?clear=1"
+           class="chat-clear-top"
+           onclick="return confirm('Are you sure you want to clear the chat?')">
+            <span>↻</span> Clear conversation
+        </a>
+    </div>
 
-            <div class="chat-message bot">
-                <div class="chat-bubble">
-                    Hello! Welcome to StudySync.
+    <div class="chatbot-layout">
 
-                    I can help you manage assignments, check deadlines, create study plans and prepare for exams.
+        <div class="chatbot-main-card">
 
-                    What would you like help with today?
+            <div class="chatbot-heading">
+                <div class="bot-profile">
+                    <div class="bot-avatar">
+                        <span>✦</span>
+                    </div>
+
+                    <div>
+                        <h2>StudySync Assistant</h2>
+                        <div class="bot-status">
+                            <span class="status-dot"></span>
+                            Basic Assistant · Online
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bot-heading-icon">✧</div>
+            </div>
+
+            <div class="chatbot-messages" id="chatMessages">
+
+                <div class="message-row bot">
+                    <div class="message-avatar">✦</div>
+
+                    <div class="message-content">
+                        <span class="message-author">StudySync Assistant</span>
+
+                        <div class="chat-bubble">
+                            Hello! Welcome to StudySync.
+
+                            I can help you manage assignments, check deadlines, create study plans and prepare for exams.
+
+                            What would you like help with today?
+                        </div>
+
+                        <span class="message-time">Your study companion</span>
+                    </div>
+                </div>
+
+                <?php foreach ($_SESSION['studysync_chat'] as $chat): ?>
+
+                    <div class="message-row user">
+                        <div class="message-content">
+                            <span class="message-author">You</span>
+
+                            <div class="chat-bubble"><?= htmlspecialchars($chat['user'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
+                        </div>
+
+                        <div class="message-avatar user-avatar">S</div>
+                    </div>
+
+                    <div class="message-row bot">
+                        <div class="message-avatar">✦</div>
+
+                        <div class="message-content">
+                            <span class="message-author">StudySync Assistant</span>
+
+                            <div class="chat-bubble"><?= htmlspecialchars($chat['assistant'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
+                        </div>
+                    </div>
+
+                <?php endforeach; ?>
+
+                <div id="typingIndicator" class="message-row bot typing-row" hidden>
+                    <div class="message-avatar">✦</div>
+                    <div class="typing-bubble">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="chatbot-suggestion-area">
+                <div class="suggestion-heading">
+                    <span>✧</span> QUICK PROMPTS
+                </div>
+
+                <div class="chatbot-suggestions">
+                    <button type="button" onclick="sendSuggestion('Show my assignments')">
+                        <span>▤</span> My assignments
+                    </button>
+
+                    <button type="button" onclick="sendSuggestion('Show overdue assignments')">
+                        <span>◷</span> Overdue tasks
+                    </button>
+
+                    <button type="button" onclick="sendSuggestion('Show upcoming deadlines')">
+                        <span>⌁</span> Upcoming deadlines
+                    </button>
+
+                    <button type="button" onclick="sendSuggestion('Create a study plan')">
+                        <span>✧</span> Study plan
+                    </button>
+
+                    <button type="button" onclick="sendSuggestion('Give me exam preparation tips')">
+                        <span>▣</span> Exam tips
+                    </button>
                 </div>
             </div>
 
-            <?php foreach ($_SESSION['studysync_chat'] as $chat): ?>
+            <form class="chatbot-input-area" id="chatForm">
 
-                <div class="chat-message user">
-                    <div class="chat-bubble"><?= htmlspecialchars($chat['user'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
+                <div class="input-icon">✧</div>
+
+                <input
+                    type="text"
+                    id="chatInput"
+                    name="message"
+                    placeholder="Ask about assignments, deadlines or study plans..."
+                    autocomplete="off"
+                    required
+                >
+
+                <button type="submit" class="chatbot-send" id="sendButton">
+                    <span>Send</span>
+                    <span class="send-icon">➤</span>
+                </button>
+
+            </form>
+
+            <div class="chatbot-footer-note">
+                <span>✦</span>
+                StudySync Basic Assistant · Your productivity partner
+            </div>
+
+        </div>
+
+        <aside class="chatbot-sidebar">
+
+            <div class="sidebar-card assistant-info">
+                <div class="sidebar-icon">✧</div>
+                <h3>Study smarter.</h3>
+                <p>Stay organized, manage your workload and make every study session count.</p>
+                <div class="sidebar-decoration">✦</div>
+            </div>
+
+            <div class="sidebar-card">
+                <h3>What I can help with</h3>
+
+                <div class="capability-item">
+                    <span class="capability-icon violet">▤</span>
+                    <div>
+                        <strong>Assignments</strong>
+                        <small>View and organize your tasks</small>
+                    </div>
                 </div>
 
-                <div class="chat-message bot">
-                    <div class="chat-bubble"><?= htmlspecialchars($chat['assistant'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
+                <div class="capability-item">
+                    <span class="capability-icon cyan">◷</span>
+                    <div>
+                        <strong>Deadlines</strong>
+                        <small>Track upcoming and overdue work</small>
+                    </div>
                 </div>
 
-            <?php endforeach; ?>
+                <div class="capability-item">
+                    <span class="capability-icon pink">✧</span>
+                    <div>
+                        <strong>Study planning</strong>
+                        <small>Build a productive routine</small>
+                    </div>
+                </div>
 
-        </div>
+                <div class="capability-item">
+                    <span class="capability-icon green">✓</span>
+                    <div>
+                        <strong>Exam preparation</strong>
+                        <small>Get useful revision tips</small>
+                    </div>
+                </div>
+            </div>
 
-        <div class="chatbot-suggestions">
-            <button type="button" onclick="sendSuggestion('Show my assignments')">My assignments</button>
-            <button type="button" onclick="sendSuggestion('Show overdue assignments')">Overdue tasks</button>
-            <button type="button" onclick="sendSuggestion('Show upcoming deadlines')">Upcoming deadlines</button>
-            <button type="button" onclick="sendSuggestion('Create a study plan')">Study plan</button>
-        </div>
+            <div class="sidebar-card tip-card">
+                <span class="tip-label">A LITTLE REMINDER</span>
+                <p>"Small progress every day adds up to big results."</p>
+                <span class="tip-star">✦</span>
+            </div>
 
-        <form class="chatbot-input-area" id="chatForm">
-            <input
-                type="text"
-                id="chatInput"
-                name="message"
-                placeholder="Ask me anything about your studies..."
-                autocomplete="off"
-                required
-            >
-            <button type="submit" class="chatbot-send" id="sendButton">
-                Send
-            </button>
-        </form>
-
-        <div class="chatbot-tools">
-            <small>StudySync Basic Assistant</small>
-            <a href="ai-chatbot.php?clear=1" class="chatbot-clear"
-               onclick="return confirm('Are you sure you want to clear the chat?')">
-                Clear Chat
-            </a>
-        </div>
+        </aside>
 
     </div>
 </div>
@@ -574,22 +514,46 @@ const chatForm = document.getElementById('chatForm');
 const chatInput = document.getElementById('chatInput');
 const chatMessages = document.getElementById('chatMessages');
 const sendButton = document.getElementById('sendButton');
+const typingIndicator = document.getElementById('typingIndicator');
 
 function scrollChat() {
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
 function addMessage(message, type) {
-    const messageDiv = document.createElement('div');
-    messageDiv.className = 'chat-message ' + type;
+    const row = document.createElement('div');
+    row.className = 'message-row ' + type;
+
+    if (type === 'bot') {
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar';
+        avatar.textContent = '✦';
+        row.appendChild(avatar);
+    }
+
+    const content = document.createElement('div');
+    content.className = 'message-content';
+
+    const author = document.createElement('span');
+    author.className = 'message-author';
+    author.textContent = type === 'user' ? 'You' : 'StudySync Assistant';
 
     const bubble = document.createElement('div');
     bubble.className = 'chat-bubble';
     bubble.textContent = message;
 
-    messageDiv.appendChild(bubble);
-    chatMessages.appendChild(messageDiv);
+    content.appendChild(author);
+    content.appendChild(bubble);
+    row.appendChild(content);
 
+    if (type === 'user') {
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar user-avatar';
+        avatar.textContent = 'S';
+        row.appendChild(avatar);
+    }
+
+    chatMessages.insertBefore(row, typingIndicator);
     scrollChat();
 }
 
@@ -597,13 +561,16 @@ async function sendMessage(message) {
 
     message = message.trim();
 
-    if (!message) return;
+    if (!message || sendButton.disabled) return;
 
     addMessage(message, 'user');
 
     chatInput.value = '';
     sendButton.disabled = true;
-    sendButton.textContent = '...';
+    sendButton.querySelector('span:first-child').textContent = 'Sending';
+    typingIndicator.hidden = false;
+
+    scrollChat();
 
     const formData = new FormData();
     formData.append('message', message);
@@ -620,19 +587,24 @@ async function sendMessage(message) {
             throw new Error('Invalid server response');
         }
 
+        typingIndicator.hidden = true;
         addMessage(data.reply, 'bot');
 
     } catch (error) {
+        typingIndicator.hidden = true;
+
         addMessage(
             'Sorry, something went wrong. Please refresh the page and try again.',
             'bot'
         );
+
         console.error(error);
 
     } finally {
         sendButton.disabled = false;
-        sendButton.textContent = 'Send';
+        sendButton.querySelector('span:first-child').textContent = 'Send';
         chatInput.focus();
+        scrollChat();
     }
 }
 
@@ -647,5 +619,6 @@ function sendSuggestion(message) {
 
 scrollChat();
 </script>
+
 </body>
 </html>

@@ -1,3 +1,6 @@
 ﻿__pycache__/
 *.py[cod]
 .env
+
+/uploads/profile/*
+!/uploads/profile/.htaccess
