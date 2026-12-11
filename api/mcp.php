@@ -5,7 +5,8 @@ date_default_timezone_set('Asia/Dhaka');
 require_once __DIR__ . '/../includes/errors.php';
 
 header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
+header('Cache-Control: no-store, no-cache, must-revalidate');
+header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
 require_once __DIR__ . '/../classes/ApiToken.php';
@@ -52,18 +53,95 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     fail(405, 'Method not allowed.');
 }
 
-// API token authentication.
-$token = trim($_SERVER['HTTP_X_API_TOKEN'] ?? '');
-
-if ($token === '') {
-    fail(401, 'Missing API token.');
-}
-
 // Read JSON request body.
 $in = json_decode(file_get_contents('php://input'), true);
 
 if (!is_array($in)) {
     fail(400, 'Invalid request body.');
+}
+
+// Authentication: existing API token or signed browser ticket.
+$userId = 0;
+
+$token = trim($_SERVER['HTTP_X_API_TOKEN'] ?? '');
+$ticket = trim($_SERVER['HTTP_X_STUDYSYNC_BRIDGE'] ?? '');
+
+if ($token !== '' && $ticket !== '') {
+    fail(400, 'Use only one authentication method.');
+}
+
+if ($token !== '') {
+    // Existing static API token authentication.
+    $authenticatedId = (new ApiToken())->authenticate($token);
+
+    if ($authenticatedId === null) {
+        fail(401, 'Invalid or revoked API token.');
+    }
+
+    $userId = (int) $authenticatedId;
+
+} elseif ($ticket !== '') {
+    // Browser bridge ticket authentication.
+    $parts = explode('.', $ticket, 2);
+
+    if (count($parts) !== 2) {
+        fail(401, 'Invalid bridge ticket.');
+    }
+
+    [$encoded, $signature] = $parts;
+
+    $secretFile = __DIR__ . '/../config/mcp_bridge_secret.json';
+
+    if (!is_file($secretFile)) {
+        fail(500, 'Bridge configuration missing.');
+    }
+
+    $config = json_decode(file_get_contents($secretFile), true);
+    $secret = $config['secret'] ?? '';
+
+    if (!is_string($secret) || strlen($secret) < 32) {
+        fail(500, 'Invalid bridge configuration.');
+    }
+
+    $expectedSignature = hash_hmac('sha256', $encoded, $secret);
+
+    if (!hash_equals($expectedSignature, $signature)) {
+        fail(401, 'Invalid bridge signature.');
+    }
+
+    $base64 = strtr($encoded, '-_', '+/');
+    $base64 .= str_repeat('=', (4 - strlen($base64) % 4) % 4);
+
+    $decoded = base64_decode($base64, true);
+
+    $ticketData = $decoded !== false
+        ? json_decode($decoded, true)
+        : null;
+
+    if (!is_array($ticketData)) {
+        fail(401, 'Invalid bridge payload.');
+    }
+
+    $ticketUserId = $ticketData['uid'] ?? 0;
+    $expires = $ticketData['exp'] ?? 0;
+    $nonce = $ticketData['nonce'] ?? '';
+
+    if (
+        !is_int($ticketUserId) ||
+        $ticketUserId <= 0 ||
+        !is_int($expires) ||
+        $expires <= time() ||
+        $expires > time() + 90 ||
+        !is_string($nonce) ||
+        !preg_match('/^[a-f0-9]{32}$/', $nonce)
+    ) {
+        fail(401, 'Bridge ticket expired or invalid.');
+    }
+
+    $userId = $ticketUserId;
+
+} else {
+    fail(401, 'Authentication required.');
 }
 
 $action = (string)($in['action'] ?? '');
@@ -73,12 +151,6 @@ $statuses = ['pending', 'in_progress', 'completed'];
 $today = date('Y-m-d');
 
 try {
-    $userId = (new ApiToken())->authenticate($token);
-
-    if ($userId === null) {
-        fail(401, 'Invalid or revoked API token.');
-    }
-
     $subjectModel = new Subject();
     $assignmentModel = new Assignment();
 
@@ -353,10 +425,8 @@ try {
                 'status' => ''
             ];
 
-            // Project limit is 2000 assignments per user.
             $rows = $assignmentModel->getFiltered($userId, $filters, 2000, 0);
 
-            // Ignore completed assignments.
             $rows = array_values(array_filter($rows, fn($a) =>
                 $a['status'] !== 'completed'
             ));

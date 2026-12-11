@@ -4,3 +4,5 @@
 
 /uploads/profile/*
 !/uploads/profile/.htaccess
+
+/config/mcp_bridge_secret.json
