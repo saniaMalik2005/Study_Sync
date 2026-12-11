@@ -1,5 +1,5 @@
 
-"""StudySync MCP server with browser account bridge.
+"""StudySync MCP server with secure browser account bridge.
 
 The server calls the StudySync PHP API.
 It never accesses the database directly.
@@ -38,11 +38,9 @@ LISTENER_HOST = "127.0.0.1"
 LISTENER_PORT = 8765
 ALLOWED_ORIGIN = "http://localhost"
 
-TOKEN = os.environ.get("STUDYSYNC_TOKEN", "")
-
-BRIDGE_REQUIRED = os.environ.get(
-    "STUDYSYNC_BRIDGE_REQUIRED", "0"
-) == "1"
+# Browser bridge authentication is always mandatory.
+# Static API token authentication is disabled.
+BRIDGE_REQUIRED = True
 
 mcp = FastMCP("StudySync")
 
@@ -88,6 +86,18 @@ def decode_ticket(ticket):
 
     encoded, supplied_signature = ticket.split(".", 1)
 
+    if not encoded or not re.fullmatch(
+        r"[A-Za-z0-9_-]+",
+        encoded
+    ):
+        raise ValueError("Invalid ticket encoding.")
+
+    if not re.fullmatch(
+        r"[a-fA-F0-9]{64}",
+        supplied_signature
+    ):
+        raise ValueError("Invalid ticket signature.")
+
     expected_signature = hmac.new(
         BRIDGE_SECRET,
         encoded.encode("ascii"),
@@ -114,27 +124,36 @@ def decode_ticket(ticket):
         raise ValueError("Invalid ticket payload.")
 
     uid = payload.get("uid")
+    bridge_id = payload.get("bid")
     expires = payload.get("exp")
     nonce = payload.get("nonce")
 
     if type(uid) is not int or uid <= 0:
         raise ValueError("Invalid account.")
 
+    if not isinstance(bridge_id, str) or not re.fullmatch(
+        r"[a-f0-9]{64}",
+        bridge_id
+    ):
+        raise ValueError("Invalid browser session.")
+
     if type(expires) is not int:
         raise ValueError("Invalid expiry.")
 
     now = int(time.time())
 
-    if expires <= now or expires > now + 100:
+    if expires <= now or expires > now + 90:
         raise ValueError("Ticket expired or invalid.")
 
     if not isinstance(nonce, str) or not re.fullmatch(
-        r"[a-fA-F0-9]{32}", nonce
+        r"[a-f0-9]{32}",
+        nonce
     ):
         raise ValueError("Invalid nonce.")
 
     return {
         "uid": uid,
+        "bid": bridge_id,
         "exp": expires,
         "nonce": nonce,
         "ticket": ticket,
@@ -195,17 +214,6 @@ def get_auth_headers():
         if current:
             clear_ticket()
 
-    if BRIDGE_REQUIRED:
-        raise RuntimeError(
-            "No active browser session. "
-            "Open StudySync and sign in first."
-        )
-
-    if TOKEN:
-        return {
-            "X-API-Token": TOKEN
-        }
-
     raise RuntimeError(
         "No active browser session. "
         "Open StudySync and sign in first."
@@ -230,7 +238,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
         self.send_header(
             "Content-Type",
-            "application/json"
+            "application/json; charset=utf-8"
         )
 
         self.send_header(
@@ -241,6 +249,11 @@ class BridgeHandler(BaseHTTPRequestHandler):
         self.send_header(
             "Cache-Control",
             "no-store"
+        )
+
+        self.send_header(
+            "X-Content-Type-Options",
+            "nosniff"
         )
 
         self.send_header(
@@ -463,20 +476,21 @@ def call(action: str, **args) -> dict:
             "Is Apache running?"
         ) from error
 
-    if not body.get("success"):
+    if not isinstance(body, dict) or not body.get("success"):
 
-        raise RuntimeError(
-            body.get(
-                "message",
-                "The request failed."
-            )
+        message = (
+            body.get("message", "The request failed.")
+            if isinstance(body, dict)
+            else "Invalid response from StudySync."
         )
+
+        raise RuntimeError(message)
 
     return body.get("data", {})
 
 
 # --------------------------------------------------
-# MCP tools
+# MCP tools — all original 9 tools preserved
 # --------------------------------------------------
 
 @mcp.tool()

@@ -2,6 +2,7 @@
 <?php
 date_default_timezone_set('Asia/Dhaka');
 
+require_once __DIR__ . '/../classes/Database.php';
 require_once __DIR__ . '/../includes/errors.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -9,7 +10,6 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
-require_once __DIR__ . '/../classes/ApiToken.php';
 require_once __DIR__ . '/../classes/Subject.php';
 require_once __DIR__ . '/../classes/Assignment.php';
 require_once __DIR__ . '/../classes/DashboardStats.php';
@@ -60,89 +60,120 @@ if (!is_array($in)) {
     fail(400, 'Invalid request body.');
 }
 
-// Authentication: existing API token or signed browser ticket.
-$userId = 0;
+// =====================================================
+// AUTHENTICATION
+// Signed browser ticket + database session validation.
+// Static API token authentication is disabled.
+// =====================================================
 
 $token = trim($_SERVER['HTTP_X_API_TOKEN'] ?? '');
 $ticket = trim($_SERVER['HTTP_X_STUDYSYNC_BRIDGE'] ?? '');
 
-if ($token !== '' && $ticket !== '') {
-    fail(400, 'Use only one authentication method.');
-}
-
 if ($token !== '') {
-    // Existing static API token authentication.
-    $authenticatedId = (new ApiToken())->authenticate($token);
-
-    if ($authenticatedId === null) {
-        fail(401, 'Invalid or revoked API token.');
-    }
-
-    $userId = (int) $authenticatedId;
-
-} elseif ($ticket !== '') {
-    // Browser bridge ticket authentication.
-    $parts = explode('.', $ticket, 2);
-
-    if (count($parts) !== 2) {
-        fail(401, 'Invalid bridge ticket.');
-    }
-
-    [$encoded, $signature] = $parts;
-
-    $secretFile = __DIR__ . '/../config/mcp_bridge_secret.json';
-
-    if (!is_file($secretFile)) {
-        fail(500, 'Bridge configuration missing.');
-    }
-
-    $config = json_decode(file_get_contents($secretFile), true);
-    $secret = $config['secret'] ?? '';
-
-    if (!is_string($secret) || strlen($secret) < 32) {
-        fail(500, 'Invalid bridge configuration.');
-    }
-
-    $expectedSignature = hash_hmac('sha256', $encoded, $secret);
-
-    if (!hash_equals($expectedSignature, $signature)) {
-        fail(401, 'Invalid bridge signature.');
-    }
-
-    $base64 = strtr($encoded, '-_', '+/');
-    $base64 .= str_repeat('=', (4 - strlen($base64) % 4) % 4);
-
-    $decoded = base64_decode($base64, true);
-
-    $ticketData = $decoded !== false
-        ? json_decode($decoded, true)
-        : null;
-
-    if (!is_array($ticketData)) {
-        fail(401, 'Invalid bridge payload.');
-    }
-
-    $ticketUserId = $ticketData['uid'] ?? 0;
-    $expires = $ticketData['exp'] ?? 0;
-    $nonce = $ticketData['nonce'] ?? '';
-
-    if (
-        !is_int($ticketUserId) ||
-        $ticketUserId <= 0 ||
-        !is_int($expires) ||
-        $expires <= time() ||
-        $expires > time() + 90 ||
-        !is_string($nonce) ||
-        !preg_match('/^[a-f0-9]{32}$/', $nonce)
-    ) {
-        fail(401, 'Bridge ticket expired or invalid.');
-    }
-
-    $userId = $ticketUserId;
-
-} else {
-    fail(401, 'Authentication required.');
+    fail(401, 'Static API token authentication is disabled. Sign in through StudySync.');
 }
+
+if ($ticket === '') {
+    fail(401, 'Authentication required. Open StudySync and sign in first.');
+}
+
+$parts = explode('.', $ticket, 2);
+
+if (count($parts) !== 2) {
+    fail(401, 'Invalid bridge ticket.');
+}
+
+[$encoded, $signature] = $parts;
+
+$secretFile = __DIR__ . '/../config/mcp_bridge_secret.json';
+
+if (!is_file($secretFile)) {
+    fail(500, 'Bridge configuration missing.');
+}
+
+$config = json_decode(file_get_contents($secretFile), true);
+$secret = $config['secret'] ?? '';
+
+if (!is_string($secret) || strlen($secret) < 32) {
+    fail(500, 'Invalid bridge configuration.');
+}
+
+// Verify ticket signature.
+$expectedSignature = hash_hmac('sha256', $encoded, $secret);
+
+if (!hash_equals($expectedSignature, $signature)) {
+    fail(401, 'Invalid bridge signature.');
+}
+
+// Decode ticket payload.
+$base64 = strtr($encoded, '-_', '+/');
+$base64 .= str_repeat('=', (4 - strlen($base64) % 4) % 4);
+
+$decoded = base64_decode($base64, true);
+
+$ticketData = $decoded !== false
+    ? json_decode($decoded, true)
+    : null;
+
+if (!is_array($ticketData)) {
+    fail(401, 'Invalid bridge payload.');
+}
+
+$ticketUserId = $ticketData['uid'] ?? 0;
+$bridgeId = $ticketData['bid'] ?? '';
+$expires = $ticketData['exp'] ?? 0;
+$nonce = $ticketData['nonce'] ?? '';
+
+// Validate all ticket fields.
+if (
+    !is_int($ticketUserId) ||
+    $ticketUserId <= 0 ||
+    !is_string($bridgeId) ||
+    !preg_match('/^[a-f0-9]{64}$/', $bridgeId) ||
+    !is_int($expires) ||
+    $expires <= time() ||
+    $expires > time() + 90 ||
+    !is_string($nonce) ||
+    !preg_match('/^[a-f0-9]{32}$/', $nonce)
+) {
+    fail(401, 'Bridge ticket expired or invalid.');
+}
+
+// Verify that the browser session still exists and is active.
+try {
+    $db = Database::getConnection();
+
+    $sessionCheck = $db->prepare(
+        "SELECT user_id
+         FROM mcp_bridge_sessions
+         WHERE id = ?
+           AND user_id = ?
+           AND revoked_at IS NULL
+           AND expires_at > UTC_TIMESTAMP()
+         LIMIT 1"
+    );
+
+    $sessionCheck->execute([$bridgeId, $ticketUserId]);
+
+    $sessionUserId = $sessionCheck->fetchColumn();
+
+    if ($sessionUserId === false) {
+        fail(
+            401,
+            'Browser session expired or revoked. Sign in to StudySync again.'
+        );
+    }
+
+    $userId = (int) $sessionUserId;
+
+} catch (Throwable $e) {
+    error_log('MCP authentication error: ' . $e->getMessage());
+    fail(503, 'Could not verify browser session.');
+}
+
+// =====================================================
+// EXISTING MCP TOOLS - ORIGINAL FUNCTIONALITY PRESERVED
+// =====================================================
 
 $action = (string)($in['action'] ?? '');
 
