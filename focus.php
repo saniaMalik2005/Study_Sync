@@ -1,3 +1,4 @@
+
 <?php
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/classes/FocusLog.php';
@@ -5,14 +6,15 @@ require_once __DIR__ . '/classes/Subject.php';
 
 require_login();
 
-// Minute ke "1h 25m" banano
 function focus_minutes(int $m): string
 {
     $h = intdiv($m, 60);
     $r = $m % 60;
+
     if ($h > 0) {
         return $r > 0 ? $h . 'h ' . $r . 'm' : $h . 'h';
     }
+
     return $r . 'm';
 }
 
@@ -26,9 +28,10 @@ $loadError = false;
 
 try {
     $subjects = (new Subject())->getAllByUser($userId);
-    $log      = new FocusLog();
-    $totals   = $log->dailyTotals($userId);
-    $recent   = $log->recent($userId, 8);
+
+    $log    = new FocusLog();
+    $totals = $log->dailyTotals($userId);
+    $recent = $log->recent($userId, 8);
 } catch (PDOException $ex) {
     error_log($ex->getMessage());
     $loadError = true;
@@ -37,10 +40,10 @@ try {
 $streak   = FocusLog::streaks($totals, $today);
 $todayMin = (int)($totals[$today] ?? 0);
 
-// Shesh 7 diner chart
 $labels = [];
 $values = [];
 $week   = 0;
+
 for ($i = 6; $i >= 0; $i--) {
     $d        = date('Y-m-d', strtotime('-' . $i . ' days'));
     $labels[] = date('D', strtotime($d));
@@ -48,151 +51,353 @@ for ($i = 6; $i >= 0; $i--) {
     $values[] = $minutes;
     $week    += $minutes;
 }
-$chart = ['labels' => $labels, 'values' => $values];
+
+$chart = [
+    'labels' => $labels,
+    'values' => $values
+];
 
 $statCards = [
-    ['Current streak', $streak['current'] . ' day' . ($streak['current'] === 1 ? '' : 's'), 'bi-fire',     'danger'],
-    ['Best streak',    $streak['best'] . ' day' . ($streak['best'] === 1 ? '' : 's'),       'bi-trophy',   'success'],
-    ['Today',          focus_minutes($todayMin),                                            'bi-sun',      'info'],
-    ['Last 7 days',    focus_minutes($week),                                                'bi-calendar-week', 'pending'],
+    [
+        'Current streak',
+        $streak['current'] . ' day' . ($streak['current'] === 1 ? '' : 's'),
+        'bi-fire',
+        'danger'
+    ],
+    [
+        'Best streak',
+        $streak['best'] . ' day' . ($streak['best'] === 1 ? '' : 's'),
+        'bi-trophy',
+        'success'
+    ],
+    [
+        "Today's focus",
+        focus_minutes($todayMin),
+        'bi-stopwatch',
+        'info'
+    ],
+    [
+        'Last 7 days',
+        focus_minutes($week),
+        'bi-calendar-week',
+        'pending'
+    ],
 ];
 
 if ($streak['current'] === 0) {
-    $streakNote = 'Finish a focus session today to start a streak.';
+    $streakNote = 'Complete a focus session today to start your streak.';
 } elseif (!$streak['today_done']) {
     $streakNote = 'Study today to keep your ' . $streak['current'] . '-day streak alive.';
 } else {
-    $streakNote = 'Streak safe for today. Come back tomorrow to keep it going.';
+    $streakNote = 'Your streak is safe for today. Keep it going tomorrow!';
 }
 
-// Chart.js ar focus.js shudhu ei page e
 $extraScripts = '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.js"></script>'
-              . '<script src="' . BASE_URL . '/assets/js/focus.js?v=' . filemtime(__DIR__ . '/assets/js/focus.js') . '"></script>';
+              . '<script src="' . BASE_URL . '/assets/js/focus.js?v='
+              . filemtime(__DIR__ . '/assets/js/focus.js') . '"></script>';
 
 $pageTitle = 'Focus';
+$pageCss   = 'focus.css';
+
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<div class="mb-4">
-    <h2 class="mb-0">Focus</h2>
-    <p class="text-muted mb-0">Study in focused blocks and build a daily streak.</p>
-</div>
+<div class="focus-page">
 
-<?php if ($loadError): ?>
-    <div class="alert alert-warning">Could not load some data. Please try again.</div>
-<?php endif; ?>
+    <!-- Hero -->
+    <section class="focus-hero">
+        <div class="focus-hero-content">
+            <span class="focus-eyebrow">
+                <i class="bi bi-stars"></i>
+                YOUR PERSONAL STUDY SPACE
+            </span>
 
-<div class="row g-4">
+            <h1>
+                Find your focus.
+                <span>Make it count.</span>
+            </h1>
 
-    <!-- Timer -->
-    <div class="col-lg-5">
-        <div class="card h-100">
-            <div class="card-body p-4 text-center" id="focusApp">
+            <p>
+                One focused session at a time. Build consistency,
+                beat distractions and make every minute meaningful.
+            </p>
 
-                <div class="position-relative mx-auto mb-3" style="width: 220px; height: 220px;">
-                    <svg viewBox="0 0 200 200" width="220" height="220" style="transform: rotate(-90deg);" aria-hidden="true">
-                        <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(128,128,128,.25)" stroke-width="10"></circle>
-                        <circle id="ringProgress" cx="100" cy="100" r="88" fill="none" stroke="#6366f1"
-                                stroke-width="10" stroke-linecap="round"
-                                stroke-dasharray="552.92" stroke-dashoffset="0"></circle>
-                    </svg>
-                    <div class="position-absolute top-50 start-50 translate-middle">
-                        <div id="timeDisplay" style="font-size: 2.6rem; font-weight: 700; font-variant-numeric: tabular-nums;">25:00</div>
-                        <div id="statusText" class="small text-muted">Ready</div>
-                    </div>
-                </div>
-
-                <div class="btn-group mb-3" role="group" aria-label="Quick durations">
-                    <button type="button" class="btn btn-outline-primary btn-sm js-preset" data-minutes="15">15 min</button>
-                    <button type="button" class="btn btn-outline-primary btn-sm js-preset" data-minutes="25">25 min</button>
-                    <button type="button" class="btn btn-outline-primary btn-sm js-preset" data-minutes="50">50 min</button>
-                </div>
-
-                <div class="row g-2 text-start mb-3">
-                    <div class="col-5">
-                        <label for="focusMinutes" class="form-label small mb-1">Minutes</label>
-                        <input type="number" class="form-control" id="focusMinutes" value="25" min="1" max="180">
-                    </div>
-                    <div class="col-7">
-                        <label for="focusSubject" class="form-label small mb-1">Subject (optional)</label>
-                        <select class="form-select" id="focusSubject">
-                            <option value="0">No subject</option>
-                            <?php foreach ($subjects as $s): ?>
-                                <option value="<?= (int)$s['id'] ?>"><?= e($s['subject_name']) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="d-grid gap-2">
-                    <button type="button" id="startBtn" class="btn btn-primary btn-lg">
-                        <i class="bi bi-play-fill me-1"></i>Start focus
-                    </button>
-                    <button type="button" id="stopBtn" class="btn btn-outline-danger d-none">
-                        <i class="bi bi-stop-fill me-1"></i>Stop (nothing is saved)
-                    </button>
-                </div>
-
-                <div id="focusMessage" class="small mt-3" role="status"></div>
+            <div class="focus-hero-note">
+                <i class="bi bi-lightning-charge-fill"></i>
+                <span>Small progress every day leads to big results.</span>
             </div>
         </div>
+
+        <div class="focus-hero-art" aria-hidden="true">
+            <div class="focus-orbit orbit-one"></div>
+            <div class="focus-orbit orbit-two"></div>
+
+            <div class="focus-hero-icon">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+
+            <span class="focus-art-star star-one">✦</span>
+            <span class="focus-art-star star-two">✧</span>
+            <span class="focus-art-star star-three">✦</span>
+        </div>
+    </section>
+
+    <?php if ($loadError): ?>
+        <div class="alert alert-warning mt-3">
+            Could not load some data. Please try again.
+        </div>
+    <?php endif; ?>
+
+    <!-- Section heading -->
+    <div class="focus-section-heading">
+        <div>
+            <span class="focus-section-kicker">STAY PRESENT</span>
+            <h2>Your focus session</h2>
+            <p>Choose your duration, pick a subject and get started.</p>
+        </div>
+
+        <span class="focus-live-label">
+            <span></span>
+            FOCUS MODE
+        </span>
     </div>
 
-    <!-- Stats and chart -->
-    <div class="col-lg-7">
-        <div class="row g-3 mb-3">
-            <?php foreach ($statCards as [$label, $value, $icon, $tone]): ?>
-                <div class="col-6">
-                    <div class="card h-100">
-                        <div class="card-body d-flex align-items-center gap-3">
-                            <div class="stat-icon <?= e($tone) ?>"><i class="bi <?= e($icon) ?>"></i></div>
-                            <div>
-                                <div class="text-muted small"><?= e($label) ?></div>
-                                <div class="fs-4 fw-bold"><?= e($value) ?></div>
-                            </div>
+    <!-- Timer and insights -->
+    <div class="focus-workspace">
+
+        <section class="focus-timer-card" id="focusApp">
+
+            <div class="timer-card-top">
+                <div>
+                    <span class="timer-kicker">TIME TO CONCENTRATE</span>
+                    <h3>Deep work session</h3>
+                </div>
+
+                <div class="timer-top-icon">
+                    <i class="bi bi-bullseye"></i>
+                </div>
+            </div>
+
+            <!-- Timer ring -->
+            <div class="timer-visual">
+                <svg viewBox="0 0 200 200" class="timer-ring" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="focusGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#7865f5"/>
+                            <stop offset="100%" stop-color="#55d9e8"/>
+                        </linearGradient>
+                    </defs>
+
+                    <circle
+                        cx="100"
+                        cy="100"
+                        r="88"
+                        class="ring-track">
+                    </circle>
+
+                    <circle
+                        id="ringProgress"
+                        cx="100"
+                        cy="100"
+                        r="88"
+                        class="ring-progress"
+                        stroke-dasharray="552.92"
+                        stroke-dashoffset="0">
+                    </circle>
+                </svg>
+
+                <div class="timer-center">
+                    <div id="timeDisplay">25:00</div>
+                    <div id="statusText">Ready when you are</div>
+                </div>
+            </div>
+
+            <!-- Presets -->
+            <div class="timer-presets">
+                <span class="timer-label">QUICK SELECT</span>
+
+                <div class="preset-buttons">
+                    <button type="button" class="js-preset" data-minutes="15">
+                        15 min
+                    </button>
+
+                    <button type="button" class="js-preset active" data-minutes="25">
+                        25 min
+                    </button>
+
+                    <button type="button" class="js-preset" data-minutes="50">
+                        50 min
+                    </button>
+                </div>
+            </div>
+
+            <!-- Settings -->
+            <div class="timer-settings">
+                <div>
+                    <label for="focusMinutes">Duration (minutes)</label>
+
+                    <input
+                        type="number"
+                        class="form-control"
+                        id="focusMinutes"
+                        value="25"
+                        min="1"
+                        max="180">
+                </div>
+
+                <div>
+                    <label for="focusSubject">Choose subject</label>
+
+                    <select class="form-select" id="focusSubject">
+                        <option value="0">No subject</option>
+
+                        <?php foreach ($subjects as $s): ?>
+                            <option value="<?= (int)$s['id'] ?>">
+                                <?= e($s['subject_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="timer-actions">
+                <button type="button" id="startBtn" class="btn btn-primary">
+                    <i class="bi bi-play-fill"></i>
+                    Start focus
+                </button>
+
+                <button type="button" id="stopBtn" class="btn btn-outline-danger d-none">
+                    <i class="bi bi-stop-fill"></i>
+                    Stop session
+                </button>
+            </div>
+
+            <div id="focusMessage" class="focus-message" role="status"></div>
+
+            <div class="timer-footer-note">
+                <i class="bi bi-shield-check"></i>
+                Your completed sessions are tracked automatically.
+            </div>
+
+        </section>
+
+        <!-- Insights -->
+        <div class="focus-insights">
+
+            <div class="focus-stats-grid">
+                <?php foreach ($statCards as [$label, $value, $icon, $tone]): ?>
+                    <div class="focus-stat-card">
+                        <div class="focus-stat-icon <?= e($tone) ?>">
+                            <i class="bi <?= e($icon) ?>"></i>
+                        </div>
+
+                        <div class="focus-stat-info">
+                            <span><?= e($label) ?></span>
+                            <strong><?= e($value) ?></strong>
                         </div>
                     </div>
-                </div>
-            <?php endforeach; ?>
-        </div>
-
-        <div class="card">
-            <div class="card-body">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
-                    <h5 class="card-title mb-0">Focus minutes, last 7 days</h5>
-                    <small class="text-muted"><?= e($streakNote) ?></small>
-                </div>
-                <div class="chart-box" style="height: 220px;">
-                    <canvas id="focusChart" role="img" aria-label="Bar chart of focus minutes per day"
-                            data-chart="<?= e(json_encode($chart)) ?>"></canvas>
-                </div>
+                <?php endforeach; ?>
             </div>
+
+            <!-- Weekly chart -->
+            <section class="focus-chart-card">
+                <div class="focus-card-heading">
+                    <div>
+                        <span class="focus-section-kicker">YOUR CONSISTENCY</span>
+                        <h3>Weekly focus activity</h3>
+                    </div>
+
+                    <span class="chart-icon">
+                        <i class="bi bi-graph-up-arrow"></i>
+                    </span>
+                </div>
+
+                <p class="focus-chart-subtitle">
+                    Your study minutes over the last seven days.
+                </p>
+
+                <div class="focus-chart-wrap">
+                    <canvas
+                        id="focusChart"
+                        role="img"
+                        aria-label="Bar chart of focus minutes per day"
+                        data-chart="<?= e(json_encode($chart)) ?>">
+                    </canvas>
+                </div>
+
+                <div class="focus-streak-note">
+                    <i class="bi bi-fire"></i>
+                    <span><?= e($streakNote) ?></span>
+                </div>
+            </section>
+
         </div>
     </div>
 
-</div>
+    <!-- Recent sessions -->
+    <section class="focus-recent-card">
 
-<!-- Recent sessions -->
-<div class="card mt-4">
-    <div class="card-body">
-        <h5 class="card-title">Recent sessions</h5>
+        <div class="focus-card-heading">
+            <div>
+                <span class="focus-section-kicker">YOUR JOURNEY</span>
+                <h3>Recent focus sessions</h3>
+                <p>Every completed session is a step forward.</p>
+            </div>
+
+            <div class="recent-heading-icon">
+                <i class="bi bi-clock-history"></i>
+            </div>
+        </div>
 
         <?php if (empty($recent)): ?>
-            <p class="text-muted mb-0">No focus sessions yet. Start your first one!</p>
+
+            <div class="focus-empty-state">
+                <div>
+                    <i class="bi bi-hourglass"></i>
+                </div>
+
+                <h4>Your journey starts here</h4>
+
+                <p>
+                    No focus sessions yet. Complete your first session
+                    and it will appear here.
+                </p>
+            </div>
+
         <?php else: ?>
-            <ul class="list-group list-group-flush">
+
+            <div class="focus-session-list">
                 <?php foreach ($recent as $row): ?>
-                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                        <div>
-                            <span class="fw-semibold"><?= e($row['subject_name'] ?? 'No subject') ?></span>
-                            <div class="small text-muted"><?= e(date('d M Y, g:i A', strtotime($row['completed_at']))) ?></div>
+                    <div class="focus-session-item">
+
+                        <div class="session-subject-icon">
+                            <i class="bi bi-book"></i>
                         </div>
-                        <span class="badge bg-primary"><?= e(focus_minutes((int)$row['minutes'])) ?></span>
-                    </li>
+
+                        <div class="session-details">
+                            <strong>
+                                <?= e($row['subject_name'] ?? 'No subject') ?>
+                            </strong>
+
+                            <span>
+                                <?= e(date('d M Y, g:i A', strtotime($row['completed_at']))) ?>
+                            </span>
+                        </div>
+
+                        <div class="session-duration">
+                            <i class="bi bi-clock"></i>
+                            <?= e(focus_minutes((int)$row['minutes'])) ?>
+                        </div>
+
+                    </div>
                 <?php endforeach; ?>
-            </ul>
+            </div>
+
         <?php endif; ?>
-    </div>
+
+    </section>
+
 </div>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
